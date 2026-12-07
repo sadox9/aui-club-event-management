@@ -8,6 +8,7 @@
 
 import psycopg, sys
 from getpass import getpass
+from datetime import datetime
 
 
 # DATABASE CONNECTION - replace these placeholders with your own PostgreSQL login
@@ -42,12 +43,48 @@ def print_rows(cur, headers):
   print(len(rows), "row(s)")
 
 
+def like_pattern(text):
+  """Search text for LIKE: % and _ typed by the user are matched literally."""
+  text = text.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+  return "%" + text + "%"
+
+
+def ask_date(prompt, with_time=False):
+  """Ask until the user types a valid date (and time). Returns a datetime."""
+  formats = ["%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"] if with_time else ["%Y-%m-%d"]
+  while True:
+    value = input(prompt).strip()
+    for fmt in formats:
+      try:
+        return datetime.strptime(value, fmt)
+      except ValueError:
+        pass
+    if with_time:
+      print("Please use YYYY-MM-DD HH:MM, for example 2026-12-05 14:00.")
+    else:
+      print("Please use YYYY-MM-DD, for example 2026-12-05.")
+
+
+def ask_period(with_time):
+  """Ask for a start and an end; the end must come after the start."""
+  if with_time:
+    start = ask_date("Start (YYYY-MM-DD HH:MM): ", True)
+    end = ask_date("End   (YYYY-MM-DD HH:MM): ", True)
+  else:
+    start = ask_date("From date (YYYY-MM-DD): ")
+    end = ask_date("To date   (YYYY-MM-DD): ")
+  if end < start or (with_time and end == start):
+    print("The end must be after the start.")
+    return None, None
+  return start, end
+
+
 # ----------------------------------------------------------------------------------
 # One function per menu option. The user's input is always passed with %s.
 # ----------------------------------------------------------------------------------
 
 def find_student(cur):
-  text = input("Student name or email (part of it is fine): ").strip().lower()
+  text = like_pattern(input("Student name or email (part of it is fine): "))
   cur.execute("""
       SELECT s.student_id, s.student_name, s.email, c.club_name
         FROM student s
@@ -55,12 +92,12 @@ def find_student(cur):
         LEFT JOIN club c       ON c.club_id = m.club_id
        WHERE LOWER(s.student_name) LIKE %s OR LOWER(s.email) LIKE %s
        ORDER BY s.student_name, c.club_name;
-      """, ("%" + text + "%", "%" + text + "%"))
+      """, (text, text))
   print_rows(cur, ["ID", "Student", "Email", "Club"])
 
 
 def student_registrations(cur):
-  text = input("Student name: ").strip().lower()
+  text = like_pattern(input("Student name: "))
   cur.execute("""
       SELECT s.student_name, e.event_name, e.event_date, r.registration_date,
              CASE WHEN r.attended IS NULL THEN 'not recorded'
@@ -71,12 +108,12 @@ def student_registrations(cur):
         JOIN event e        ON e.event_id = r.event_id
        WHERE LOWER(s.student_name) LIKE %s
        ORDER BY s.student_name, e.event_date;
-      """, ("%" + text + "%",))
+      """, (text,))
   print_rows(cur, ["Student", "Event", "Event date", "Registered on", "Attended"])
 
 
 def club_members(cur):
-  text = input("Club name (part of it is fine): ").strip().lower()
+  text = like_pattern(input("Club name (part of it is fine): "))
   cur.execute("""
       SELECT c.club_name, s.student_name, m.join_date,
              COALESCE(o.officer_role, 'Member')
@@ -86,12 +123,12 @@ def club_members(cur):
         LEFT JOIN officer o ON o.student_id = m.student_id AND o.club_id = m.club_id
        WHERE LOWER(c.club_name) LIKE %s
        ORDER BY c.club_name, s.student_name;
-      """, ("%" + text + "%",))
+      """, (text,))
   print_rows(cur, ["Club", "Student", "Joined", "Role"])
 
 
 def club_events(cur):
-  text = input("Club name (part of it is fine): ").strip().lower()
+  text = like_pattern(input("Club name (part of it is fine): "))
   cur.execute("""
       SELECT c.club_name, e.event_name, e.event_date
         FROM club c
@@ -99,13 +136,14 @@ def club_events(cur):
         JOIN event e       ON e.event_id = ec.event_id
        WHERE LOWER(c.club_name) LIKE %s
        ORDER BY c.club_name, e.event_date;
-      """, ("%" + text + "%",))
+      """, (text,))
   print_rows(cur, ["Club", "Event", "Date"])
 
 
 def events_between(cur):
-  start = input("From date (YYYY-MM-DD): ").strip()
-  end = input("To date   (YYYY-MM-DD): ").strip()
+  start, end = ask_period(with_time=False)
+  if start is None:
+    return
   cur.execute("""
       SELECT e.event_name, e.event_date, COUNT(r.student_id)
         FROM event e
@@ -118,7 +156,7 @@ def events_between(cur):
 
 
 def event_registrations(cur):
-  text = input("Event name (part of it is fine): ").strip().lower()
+  text = like_pattern(input("Event name (part of it is fine): "))
   cur.execute("""
       SELECT e.event_name, s.student_name, r.registration_date,
              CASE WHEN r.attended IS NULL THEN 'not recorded'
@@ -129,7 +167,7 @@ def event_registrations(cur):
         JOIN student s      ON s.student_id = r.student_id
        WHERE LOWER(e.event_name) LIKE %s
        ORDER BY e.event_name, s.student_name;
-      """, ("%" + text + "%",))
+      """, (text,))
   print_rows(cur, ["Event", "Student", "Registered on", "Attended"])
 
 
@@ -154,8 +192,9 @@ def requests_by_status(cur):
 
 
 def free_venues(cur):
-  start = input("Start (YYYY-MM-DD HH:MM): ").strip()
-  end = input("End   (YYYY-MM-DD HH:MM): ").strip()
+  start, end = ask_period(with_time=True)
+  if start is None:
+    return
   # a venue is free if no APPROVED request for it overlaps the period (BR-18)
   cur.execute("""
       SELECT v.venue_name, v.capacity
@@ -172,8 +211,9 @@ def free_venues(cur):
 
 
 def free_equipment(cur):
-  start = input("Start (YYYY-MM-DD HH:MM): ").strip()
-  end = input("End   (YYYY-MM-DD HH:MM): ").strip()
+  start, end = ask_period(with_time=True)
+  if start is None:
+    return
   # units left = stock - units of APPROVED requests that overlap the period (BR-19)
   cur.execute("""
       SELECT q.equipment_name, q.total_quantity,
@@ -249,6 +289,10 @@ while True:
 
   try:
     OPTIONS[choice](cur)
+  except psycopg.errors.UndefinedTable as err:
+    print("Table not found:", str(err).splitlines()[0])
+    print("Run Aui_schema_pg.sql and Aui_sample_data_pg.sql in database '" + DB_NAME + "' first,")
+    print("or set DB_NAME at the top of this file to the database that has the tables.")
   except psycopg.OperationalError as err:
     print("Lost connection to database:", err)
     break
