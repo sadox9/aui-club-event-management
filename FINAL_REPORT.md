@@ -146,7 +146,7 @@ queries through a cursor with `%s` parameters, and loop on user input. Its menu 
 8. Free venues at a given time (BR-18)
 9. Free equipment at a given time (BR-19)
 
-The login is read from placeholders at the top of the file. If they are not replaced, the program asks for them.
+When it starts, the program asks for the PostgreSQL user name (Enter for `postgres`) and the password (hidden while typing), so no login is stored in the file. If the connection fails, it stops with a clear message and an exit code: 1 wrong user or password, 2 database missing, 3 server not reachable, 4 other.
 
 | | |
 |---|---|

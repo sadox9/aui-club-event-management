@@ -249,30 +249,21 @@ pip install -r Submission2_Normalization/requirements.txt
 Activate the environment again each time you open a new terminal.
 </details>
 
-### 9.2 Put your PostgreSQL login in the script
+### 9.2 Check the connection settings (usually nothing to change)
 
-Open `Submission2_Normalization/aui_search.py` in any editor. Near the top you will find:
+The program **asks for your PostgreSQL user name and password every time it starts**, so you don't
+have to put your login in the file. Near the top of `Submission2_Normalization/aui_search.py` there are
+only these settings:
 
 ```python
-DB_USER     = "your_postgres_username"
-DB_PASSWORD = "your_postgres_password"
-DB_NAME     = "aui_db"     # database that has the project tables (see README step 5)
+DEFAULT_USER = "postgres"     # used when you just press Enter at the user prompt
+DB_NAME     = "aui_db"        # database that has the project tables (see README step 5)
 DB_HOST     = "localhost"
 DB_PORT     = 5432
 ```
 
-Replace the first two, for example:
-
-```python
-DB_USER     = "postgres"
-DB_PASSWORD = "the password you chose when installing PostgreSQL"
-```
-
-- `DB_NAME` is already `aui_db` (the database from step 5). Change it only if you loaded the tables into another database.
-- If you leave `DB_USER` or `DB_PASSWORD` as the placeholder, the program **asks for them** when it starts.
-  The password is hidden while you type.
-- **Do not commit your real password to GitHub.** Keep the placeholders in the shared version and
-  type the password when asked.
+- `DB_NAME` is `aui_db`, the database from step 5. Change it only if you loaded the tables into another database.
+- Change `DB_PORT` only if your PostgreSQL does not use the default port 5432.
 
 ### 9.3 Start it
 
@@ -280,7 +271,20 @@ DB_PASSWORD = "the password you chose when installing PostgreSQL"
 python Submission2_Normalization/aui_search.py
 ```
 
-You should see `Connected to database.` and this menu:
+It asks you to log in first:
+
+```
+Log in to PostgreSQL (database aui_db on localhost:5432)
+PostgreSQL user (press Enter for postgres):
+Password for postgres (hidden while you type):
+Connected to database aui_db.
+```
+
+- Press **Enter** to use the `postgres` user, or type another user name.
+- Type the password you chose when installing PostgreSQL. **Nothing appears while you type**; that's normal.
+- If the login is wrong, the program stops with an error message (see below). Just run it again.
+
+Then you see this menu:
 
 ```
 What do you want to look for?
@@ -307,14 +311,14 @@ then exits with an error code:
 ```
 ERROR 1: could not connect to the database.
   Reason: wrong user name or password (user 'postgres').
-  Fix:    check DB_USER / DB_PASSWORD at the top of this file, or type them again.
+  Fix:    run the program again and type the right user name and password.
   Details: password authentication failed for user "postgres"
 ```
 
 | Exit code | Meaning | What to do |
 |---|---|---|
 | `0` | connected and quit normally | nothing |
-| `1` | wrong user name or password | fix `DB_USER` / `DB_PASSWORD`, or type them again when asked |
+| `1` | wrong user name or password | run the program again and type the right user name and password |
 | `2` | the database (`DB_NAME`) does not exist | do steps 5 and 6, or set `DB_NAME` to the database you used |
 | `3` | no PostgreSQL server answered (not running, wrong host or port) | start the PostgreSQL service (see Troubleshooting), check `DB_HOST` / `DB_PORT` |
 | `4` | any other connection error | read the `Details:` line |
@@ -394,7 +398,7 @@ Useful commands inside psql:
 | `WARNING: Console code page (437) differs from Windows code page (1252)` | Harmless on Windows. To silence it, run `chcp 1252` first |
 | Search tool says `Table not found: relation "club" does not exist` | The tables are not in the database named by `DB_NAME` (default `aui_db`). Run steps 5 and 6, or set `DB_NAME` to the database you used |
 | `ModuleNotFoundError: No module named 'psycopg'` | Run step 9.1. If you use a virtual environment, activate it first |
-| `Error: connection failed: … password authentication failed` (search tool) | Fix `DB_USER` / `DB_PASSWORD` in the script, or leave the placeholders and type them when asked |
+| Search tool stops with `ERROR 1 … wrong user name or password` | Run it again and type the right user and password (the password you chose when installing PostgreSQL) |
 | PostgreSQL is on a different port | Add `-p <port>` to every psql command, and set `DB_PORT` in the script |
 | `python` opens the Microsoft Store (Windows) | Python is not installed or not on PATH. Reinstall it with "Add python.exe to PATH" ticked |
 
@@ -415,7 +419,7 @@ psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql
 # normalization (1NF -> 4NF)
 psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
 
-# search tool (put your user/password in the script, or type them when asked)
+# search tool (asks for your PostgreSQL user and password)
 python Submission2_Normalization/aui_search.py
 ```
 

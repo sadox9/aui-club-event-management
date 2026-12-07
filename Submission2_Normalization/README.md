@@ -27,17 +27,18 @@ psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -f Aui_schema_pg.sql
 psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -f Aui_sample_data_pg.sql
 ```
 
-Then open `aui_search.py` and replace the placeholders at the top with your own login:
+When it starts, the program asks for your PostgreSQL user name (press Enter for `postgres`) and
+password (hidden while you type). The other settings are at the top of `aui_search.py`:
 
 ```python
-DB_USER     = "your_postgres_username"
-DB_PASSWORD = "your_postgres_password"
-DB_NAME     = "aui_db"     # database that has the project tables
+DEFAULT_USER = "postgres"     # used when you just press Enter at the user prompt
+DB_NAME     = "aui_db"        # database that has the project tables
 DB_HOST     = "localhost"
 DB_PORT     = 5432
 ```
 
-If you leave the user or password as the placeholder, the program asks for it.
+If the login fails, it stops with an error code: 1 wrong user/password, 2 database missing,
+3 server not reachable, 4 other.
 
 ```
 pip install -r Submission2_Normalization/requirements.txt

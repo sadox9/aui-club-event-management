@@ -11,9 +11,9 @@ from getpass import getpass
 from datetime import datetime
 
 
-# DATABASE CONNECTION - replace these placeholders with your own PostgreSQL login
-DB_USER     = "your_postgres_username"
-DB_PASSWORD = "your_postgres_password"
+# DATABASE CONNECTION
+# The PostgreSQL user name and password are asked when the program starts.
+DEFAULT_USER = "postgres"     # used when you just press Enter at the user prompt
 DB_NAME     = "aui_db"        # database that has the project tables (see README step 5)
 DB_HOST     = "localhost"
 DB_PORT     = 5432
@@ -251,18 +251,24 @@ OPTIONS = {"1": find_student, "2": student_registrations, "3": club_members,
 # main program
 # ----------------------------------------------------------------------------------
 
-user = DB_USER
-if user == "your_postgres_username":
-  user = input("PostgreSQL user: ").strip()
-password = DB_PASSWORD
-if password == "your_postgres_password":
-  password = getpass("Password for " + user + ": ")
 
 # Exit codes used when the connection fails (0 means the program ended normally)
 EXIT_LOGIN_FAILED   = 1   # wrong user name or password
 EXIT_NO_DATABASE    = 2   # the database DB_NAME does not exist
 EXIT_NO_SERVER      = 3   # PostgreSQL is not running, or wrong host / port
 EXIT_OTHER_ERROR    = 4   # anything else
+
+
+print("Log in to PostgreSQL (database " + DB_NAME + " on " + DB_HOST + ":" + str(DB_PORT) + ")")
+try:
+  user = input("PostgreSQL user (press Enter for " + DEFAULT_USER + "): ").strip()
+  if user == "":
+    user = DEFAULT_USER
+  password = getpass("Password for " + user + " (hidden while you type): ")
+except (KeyboardInterrupt, EOFError):
+  print()
+  print("Cancelled.")
+  sys.exit(EXIT_OTHER_ERROR)
 
 
 def connection_failed(code, reason, hint, details):
@@ -301,7 +307,7 @@ except psycopg.OperationalError as e:
   if "password authentication failed" in text or ("role" in text and "does not exist" in text):
     connection_failed(EXIT_LOGIN_FAILED,
         "wrong user name or password (user '" + user + "').",
-        "check DB_USER / DB_PASSWORD at the top of this file, or type them again.",
+        "run the program again and type the right user name and password.",
         message)
   elif "database" in text and "does not exist" in text:
     connection_failed(EXIT_NO_DATABASE,
