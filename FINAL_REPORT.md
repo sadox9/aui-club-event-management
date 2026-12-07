@@ -146,7 +146,18 @@ queries through a cursor with `%s` parameters, and loop on user input. Its menu 
 8. Free venues at a given time (BR-18)
 9. Free equipment at a given time (BR-19)
 
-When it starts, the program asks for the PostgreSQL user name (Enter for `postgres`) and the password (hidden while typing), so no login is stored in the file. If the connection fails, it stops with a clear message and an exit code: 1 wrong user or password, 2 database missing, 3 server not reachable, 4 other.
+**Connecting.** No login is stored in the file:
+
+- **Login:** the program asks for the PostgreSQL user name (Enter for `postgres`) and the password. The password is hidden in a normal console. Terminals that can't hide it, such as Git Bash, show a notice and read it normally instead of waiting forever.
+- **Port:** found automatically. The program checks ports 5432 to 5440 in order and uses the first PostgreSQL that accepts the login and has the `aui_db` database. This handles machines where PostgreSQL is on another port, or where two PostgreSQL versions are installed.
+- **Failed connection:** the program stops with a clear message (reason, fix, details for each port tried) and an exit code: 1 wrong user or password, 2 database missing, 3 no PostgreSQL running, 4 other.
+
+**Input handling.**
+
+- **Dates:** a date that isn't `YYYY-MM-DD` is asked again, and Enter on an empty line goes back to the menu.
+- **Time periods:** an end before the start is refused.
+- **Searches:** `%` and `_` in a search are treated as plain characters.
+- **Lost connection:** if the connection drops during use, the program stops with "Lost connection" instead of failing on every option.
 
 | | |
 |---|---|
@@ -160,7 +171,12 @@ When it starts, the program asks for the PostgreSQL user name (Enter for `postgr
 | Normalization script: lossless-join checks (1NF↔3NF, BCNF, 4NF) | all return 0 rows |
 | Normalization script: final row counts match the starter data | 8 students, 4 clubs, 11 memberships, 5 events, 6 requests |
 | Search tool: all 9 options on the sample data | correct results |
-| Search tool: bad input (invalid date, unknown option or status) | error message, program keeps running |
+| Search tool: bad input (invalid date, unknown option or status, `%` in a search) | message, then asks again; program keeps running |
+| Search tool hang audit: input cut off at every prompt, 10 bad dates in a row, 15 invalid menu choices (36 automated runs, 30 s limit each) | 36 of 36 passed: no hang, no infinite loop |
+| Search tool login: wrong password, unknown user, missing database, no server | exit codes 1, 1, 2, 3 with a clear message |
+| Search tool port detection: PostgreSQL on 5432; a second PostgreSQL (other password) checked first; PostgreSQL only on a non-standard port | always connects to the server that has `aui_db` |
+| Search tool: database server stopped during use | prints "Lost connection" and ends (no repeated errors) |
+| Search tool: start-up time | under 1 second |
 
 ## 8. Screenshots
 

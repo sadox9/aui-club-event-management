@@ -28,17 +28,18 @@ psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -f Aui_sample_data_pg.sql
 ```
 
 When it starts, the program asks for your PostgreSQL user name (press Enter for `postgres`) and
-password (hidden while you type). The other settings are at the top of `aui_search.py`:
+password (hidden while you type; visible in Git Bash, which cannot hide it), then **finds the port
+automatically** (5432-5440). The settings at the top of `aui_search.py`:
 
 ```python
+PORTS_TO_TRY = list(range(5432, 5441))   # the port is found automatically (5432-5440)
 DEFAULT_USER = "postgres"     # used when you just press Enter at the user prompt
 DB_NAME     = "aui_db"        # database that has the project tables
 DB_HOST     = "localhost"
-DB_PORT     = 5432
 ```
 
 If the login fails, it stops with an error code: 1 wrong user/password, 2 database missing,
-3 server not reachable, 4 other.
+3 no PostgreSQL on ports 5432-5440, 4 other.
 
 ```
 pip install -r Submission2_Normalization/requirements.txt

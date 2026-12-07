@@ -6,17 +6,17 @@
 # Usage: python aui_search.py                                                      #
 ####################################################################################
 
-import psycopg, sys
+import psycopg, sys, socket
 from getpass import getpass
 from datetime import datetime
 
 
 # DATABASE CONNECTION
-# The PostgreSQL user name and password are asked when the program starts.
+# The user name and password are asked when the program starts.
+PORTS_TO_TRY = list(range(5432, 5441))   # the port is found automatically (5432-5440)
 DEFAULT_USER = "postgres"     # used when you just press Enter at the user prompt
 DB_NAME     = "aui_db"        # database that has the project tables (see README step 5)
 DB_HOST     = "localhost"
-DB_PORT     = 5432
 
 
 def print_rows(cur, headers):
@@ -50,29 +50,38 @@ def like_pattern(text):
 
 
 def ask_date(prompt, with_time=False):
-  """Ask until the user types a valid date (and time). Returns a datetime."""
+  """Ask until the user types a valid date (and time). Returns a datetime,
+  or None if the user presses Enter to go back to the menu."""
   formats = ["%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"] if with_time else ["%Y-%m-%d"]
   while True:
     value = input(prompt).strip()
+    if value == "":
+      return None                                 # empty input = back to the menu
     for fmt in formats:
       try:
         return datetime.strptime(value, fmt)
       except ValueError:
         pass
     if with_time:
-      print("Please use YYYY-MM-DD HH:MM, for example 2026-12-05 14:00.")
+      print("Please use YYYY-MM-DD HH:MM, for example 2026-12-05 14:00 (or press Enter to go back).")
     else:
-      print("Please use YYYY-MM-DD, for example 2026-12-05.")
+      print("Please use YYYY-MM-DD, for example 2026-12-05 (or press Enter to go back).")
 
 
 def ask_period(with_time):
   """Ask for a start and an end; the end must come after the start."""
   if with_time:
     start = ask_date("Start (YYYY-MM-DD HH:MM): ", True)
+    if start is None:
+      return None, None
     end = ask_date("End   (YYYY-MM-DD HH:MM): ", True)
   else:
     start = ask_date("From date (YYYY-MM-DD): ")
+    if start is None:
+      return None, None
     end = ask_date("To date   (YYYY-MM-DD): ")
+  if end is None:
+    return None, None
   if end < start or (with_time and end == start):
     print("The end must be after the start.")
     return None, None
@@ -259,18 +268,6 @@ EXIT_NO_SERVER      = 3   # PostgreSQL is not running, or wrong host / port
 EXIT_OTHER_ERROR    = 4   # anything else
 
 
-print("Log in to PostgreSQL (database " + DB_NAME + " on " + DB_HOST + ":" + str(DB_PORT) + ")")
-try:
-  user = input("PostgreSQL user (press Enter for " + DEFAULT_USER + "): ").strip()
-  if user == "":
-    user = DEFAULT_USER
-  password = getpass("Password for " + user + " (hidden while you type): ")
-except (KeyboardInterrupt, EOFError):
-  print()
-  print("Cancelled.")
-  sys.exit(EXIT_OTHER_ERROR)
-
-
 def connection_failed(code, reason, hint, details):
   """Print a clear error message and stop the program with an error code."""
   print()
@@ -291,41 +288,99 @@ def short_details(error_text):
   return text
 
 
+def ask_password(prompt):
+  """Read the password hidden when possible.
+  getpass() waits forever (looks like the program froze) in terminals that are
+  not a real console, such as Git Bash or some IDE run windows. There the
+  password is read with input() instead, so it is visible."""
+  if sys.stdin.isatty():
+    return getpass(prompt)
+  print("(This terminal cannot hide the password, so it will be visible.)")
+  return input(prompt.replace(" (hidden while you type)", ""))
+
+
+def port_is_open(p):
+  """True if something is listening on port p of DB_HOST (checked in 0.2 seconds)."""
+  try:
+    s = socket.create_connection((DB_HOST, p), timeout=0.2)
+    s.close()
+    return True
+  except OSError:
+    return False                                  # nothing listening on this port
+
+
+# 1. log in
+print("Log in to PostgreSQL (database " + DB_NAME + " on " + DB_HOST + ")")
 try:
-  # autocommit so one failed query doesn't break every query after it
-  conn = psycopg.connect(host=DB_HOST,
-        port=DB_PORT,
-        dbname=DB_NAME,
-        user=user,
-        password=password,
-        autocommit=True,
-        connect_timeout=5)       # give up after 5 seconds instead of hanging
-  print("Connected to database " + DB_NAME + ".")
-except psycopg.OperationalError as e:
-  message = short_details(str(e))
-  text = str(e).lower()
-  if "password authentication failed" in text or ("role" in text and "does not exist" in text):
-    connection_failed(EXIT_LOGIN_FAILED,
-        "wrong user name or password (user '" + user + "').",
-        "run the program again and type the right user name and password.",
-        message)
-  elif "database" in text and "does not exist" in text:
+  user = input("PostgreSQL user (press Enter for " + DEFAULT_USER + "): ").strip()
+  if user == "":
+    user = DEFAULT_USER
+  password = ask_password("Password for " + user + " (hidden while you type): ")
+except (KeyboardInterrupt, EOFError):
+  print()
+  print("Cancelled.")
+  sys.exit(EXIT_OTHER_ERROR)
+
+# 2. find the port automatically: look for PostgreSQL servers, then use the first
+#    one that accepts this login and has the project database
+print("Looking for PostgreSQL on ports " + str(min(PORTS_TO_TRY)) + "-" + str(max(PORTS_TO_TRY)) + "...",
+      flush=True)
+conn = None
+problems = []                                     # (port, kind, details) for each failed port
+for port in PORTS_TO_TRY:                         # stop at the first port that works
+  if not port_is_open(port):
+    continue
+  try:
+    # autocommit so one failed query doesn't break every query after it
+    conn = psycopg.connect(host=DB_HOST,
+          port=port,
+          dbname=DB_NAME,
+          user=user,
+          password=password,
+          autocommit=True,
+          connect_timeout=5)                      # give up after 5 seconds instead of hanging
+    break
+  except psycopg.OperationalError as e:
+    text = str(e).lower()
+    if "password authentication failed" in text or ("role" in text and "does not exist" in text):
+      kind = "login"
+    elif "database" in text and "does not exist" in text:
+      kind = "no database"
+    else:
+      kind = "other"
+    problems.append((port, kind, short_details(str(e))))
+  except Exception as e:
+    problems.append((port, "other", str(e)))
+
+if conn is None and not problems:
+  connection_failed(EXIT_NO_SERVER,
+      "no PostgreSQL server is running on " + DB_HOST + " (ports " + str(min(PORTS_TO_TRY))
+      + "-" + str(max(PORTS_TO_TRY)) + ").",
+      "start the PostgreSQL service (Windows: Start menu > Services > postgresql-x64-...),\n"
+      "          then run the program again.",
+      "nothing is listening on those ports")
+
+if conn is None:
+  # explain what happened on every port that was tried
+  details = "; ".join("port " + str(p) + ": " + d for (p, k, d) in problems)
+  kinds = [k for (p, k, d) in problems]
+  if "no database" in kinds:
+    ports = ", ".join(str(p) for (p, k, d) in problems if k == "no database")
     connection_failed(EXIT_NO_DATABASE,
-        "the database '" + DB_NAME + "' does not exist.",
+        "the login works on port " + ports + " but the database '" + DB_NAME + "' does not exist there.",
         "create it and load the data (README steps 5 and 6), or change DB_NAME.",
-        message)
-  elif ("connection refused" in text or "could not connect" in text or "timeout" in text
-        or "could not translate host name" in text or "timed out" in text
-        or "failed to resolve host" in text):
-    connection_failed(EXIT_NO_SERVER,
-        "no PostgreSQL server answered at " + DB_HOST + ":" + str(DB_PORT) + ".",
-        "start the PostgreSQL service, or check DB_HOST / DB_PORT.",
-        message)
+        details)
+  elif "login" in kinds:
+    connection_failed(EXIT_LOGIN_FAILED,
+        "wrong user name or password (user '" + user + "') on every PostgreSQL found.",
+        "run the program again and type the right user name and password.\n"
+        "          If you have more than one PostgreSQL installed, each one has its own password.",
+        details)
   else:
     connection_failed(EXIT_OTHER_ERROR, "unexpected connection error.",
-        "read the details below.", message)
-except Exception as e:
-  connection_failed(EXIT_OTHER_ERROR, "unexpected error.", "read the details below.", str(e))
+        "read the details below.", details)
+
+print("Connected to database " + DB_NAME + " (PostgreSQL found on port " + str(port) + ").")
 
 cur = conn.cursor()
 
@@ -349,8 +404,10 @@ while True:
     print("Table not found:", str(err).splitlines()[0])
     print("Run Aui_schema_pg.sql and Aui_sample_data_pg.sql in database '" + DB_NAME + "' first,")
     print("or set DB_NAME at the top of this file to the database that has the tables.")
-  except psycopg.OperationalError as err:
-    print("Lost connection to database:", err)
+  except (psycopg.OperationalError, psycopg.InterfaceError) as err:
+    # the server stopped or the connection was closed: every query would fail now
+    print("Lost connection to database:", str(err).strip().splitlines()[0])
+    print("Start PostgreSQL again and rerun the program.")
     break
   except (KeyboardInterrupt, EOFError):
     print()

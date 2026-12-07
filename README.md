@@ -251,19 +251,22 @@ Activate the environment again each time you open a new terminal.
 
 ### 9.2 Check the connection settings (usually nothing to change)
 
-The program **asks for your PostgreSQL user name and password every time it starts**, so you don't
-have to put your login in the file. Near the top of `Submission2_Normalization/aui_search.py` there are
-only these settings:
+The program **asks for your PostgreSQL user name and password every time it starts** and **finds the
+port by itself**, so you don't have to put anything in the file. Near the top of
+`Submission2_Normalization/aui_search.py` there are only these settings:
 
 ```python
+PORTS_TO_TRY = list(range(5432, 5441))   # the port is found automatically (5432-5440)
 DEFAULT_USER = "postgres"     # used when you just press Enter at the user prompt
 DB_NAME     = "aui_db"        # database that has the project tables (see README step 5)
 DB_HOST     = "localhost"
-DB_PORT     = 5432
 ```
 
 - `DB_NAME` is `aui_db`, the database from step 5. Change it only if you loaded the tables into another database.
-- Change `DB_PORT` only if your PostgreSQL does not use the default port 5432.
+- **The port is detected automatically.** The program checks ports 5432 to 5440, in order, and uses the
+  first PostgreSQL that accepts your login and has the `aui_db` database. This also works if you have two
+  PostgreSQL versions installed (each has its own port and password). Only if your PostgreSQL uses a port
+  outside 5432-5440 do you need to add it to `PORTS_TO_TRY`, e.g. `PORTS_TO_TRY = [6000]`.
 
 ### 9.3 Start it
 
@@ -271,17 +274,23 @@ DB_PORT     = 5432
 python Submission2_Normalization/aui_search.py
 ```
 
-It asks you to log in first:
+It asks you to log in first, then finds the port:
 
 ```
-Log in to PostgreSQL (database aui_db on localhost:5432)
+Log in to PostgreSQL (database aui_db on localhost)
 PostgreSQL user (press Enter for postgres):
 Password for postgres (hidden while you type):
-Connected to database aui_db.
+Looking for PostgreSQL on ports 5432-5440...
+Connected to database aui_db (PostgreSQL found on port 5432).
 ```
 
 - Press **Enter** to use the `postgres` user, or type another user name.
 - Type the password you chose when installing PostgreSQL. **Nothing appears while you type**; that's normal.
+- **Git Bash and some IDE "Run" windows** cannot hide the password. There the program says
+  `(This terminal cannot hide the password, so it will be visible.)` and reads it normally. (Before this
+  fix, the program waited forever at the password in those terminals, which looked like an infinite
+  loop.) PowerShell, Command Prompt, Windows Terminal, the VS Code terminal and macOS/Linux terminals
+  all hide it.
 - If the login is wrong, the program stops with an error message (see below). Just run it again.
 
 Then you see this menu:
@@ -310,17 +319,18 @@ then exits with an error code:
 
 ```
 ERROR 1: could not connect to the database.
-  Reason: wrong user name or password (user 'postgres').
+  Reason: wrong user name or password (user 'postgres') on every PostgreSQL found.
   Fix:    run the program again and type the right user name and password.
-  Details: password authentication failed for user "postgres"
+          If you have more than one PostgreSQL installed, each one has its own password.
+  Details: port 5432: password authentication failed for user "postgres"
 ```
 
 | Exit code | Meaning | What to do |
 |---|---|---|
 | `0` | connected and quit normally | nothing |
-| `1` | wrong user name or password | run the program again and type the right user name and password |
-| `2` | the database (`DB_NAME`) does not exist | do steps 5 and 6, or set `DB_NAME` to the database you used |
-| `3` | no PostgreSQL server answered (not running, wrong host or port) | start the PostgreSQL service (see Troubleshooting), check `DB_HOST` / `DB_PORT` |
+| `1` | wrong user name or password on every PostgreSQL found | run the program again and type the right user name and password |
+| `2` | the login works, but the database (`DB_NAME`) does not exist there | do steps 5 and 6, or set `DB_NAME` to the database you used |
+| `3` | no PostgreSQL is running on ports 5432-5440 | start the PostgreSQL service (see Troubleshooting); if it uses another port, add it to `PORTS_TO_TRY` |
 | `4` | any other connection error | read the `Details:` line |
 
 To see the exit code after the program stops: PowerShell `echo $LASTEXITCODE`, macOS/Linux `echo $?`.
@@ -342,10 +352,11 @@ To see the exit code after the program stops: PowerShell `echo $LASTEXITCODE`, m
 | q | | quits |
 
 Input rules:
+- At a date question, **press Enter on an empty line to go back to the menu**.
 - Name searches are **not case-sensitive**, and part of a name is enough (`deb` finds "Debate Club").
   Pressing Enter on an empty search lists everything.
 - Dates are `YYYY-MM-DD` (e.g. `2026-12-05`). Date and time is `YYYY-MM-DD HH:MM` (e.g. `2026-12-05 14:00`).
-  If the format is wrong, the program asks again.
+  If the format is wrong, the program asks again (or press Enter to go back).
 - The end must be after the start.
 - Options 8 and 9 count only **approved** requests. Pending and rejected ones don't reserve anything
   (business rules BR-18 and BR-19).
@@ -399,7 +410,9 @@ Useful commands inside psql:
 | Search tool says `Table not found: relation "club" does not exist` | The tables are not in the database named by `DB_NAME` (default `aui_db`). Run steps 5 and 6, or set `DB_NAME` to the database you used |
 | `ModuleNotFoundError: No module named 'psycopg'` | Run step 9.1. If you use a virtual environment, activate it first |
 | Search tool stops with `ERROR 1 … wrong user name or password` | Run it again and type the right user and password (the password you chose when installing PostgreSQL) |
-| PostgreSQL is on a different port | Add `-p <port>` to every psql command, and set `DB_PORT` in the script |
+| PostgreSQL is on a different port (e.g. 5433) | Add `-p <port>` to every psql command. The search tool finds ports 5432-5440 by itself; for any other port add it to `PORTS_TO_TRY` |
+| Search tool seems frozen after `Password for postgres` | You are using an old version in Git Bash or an IDE window: update the repo (`git pull`). The new version reads the password normally there |
+| Search tool keeps asking for a date | Type it as `YYYY-MM-DD` (e.g. `2026-12-05`), or press Enter to go back to the menu |
 | `python` opens the Microsoft Store (Windows) | Python is not installed or not on PATH. Reinstall it with "Add python.exe to PATH" ticked |
 
 ---
