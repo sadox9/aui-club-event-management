@@ -1,22 +1,401 @@
 # AUI Club, Event & Facility Management System
 
-CSC 3326 database project (PostgreSQL)
+CSC 3326 Database Systems project, Fall 2026, Al Akhawayn University (supervised by Dr. Nasser Assem).
 
-Files:
-- Aui_schema_pg.sql - creates the tables and adds some starting data
-- Aui_sample_data_pg.sql - more sample data (empties the tables first)
-- Aui_queries_pg.sql - our queries
-- AUI_Club_Event_Facility_Management_Project_Description-1.pdf - project description
-- Submission2_Normalization/ - normalization UNF -> 1NF -> 2NF -> 3NF -> BCNF -> 4NF in SQL,
-  plus the Python (psycopg) search tool (see its README)
-- FINAL_REPORT.docx - final report (Word); FINAL_REPORT.md has the same content
-- AUI_Club_Event_Poster.pptx - poster (24 x 36 in); preview in docs/poster_preview.png
-- docs/ - ERD images and screenshots used by the report
+A PostgreSQL database for AUI student clubs, their members and officers, the events they organize,
+student registrations and attendance, and venue and equipment requests reviewed by administrators.
+It also includes a step-by-step normalization (1NF → 4NF) and a Python search tool built with psycopg.
 
-To run (in order):
+**Team:** Rania Jahel, Ibrahim El Moutaouafiq, Saadeddine El Hajjaji, Hanae Dkhir
+
+---
+
+## Contents
+
+1. [What is in this repository](#1-what-is-in-this-repository)
+2. [What you need to install](#2-what-you-need-to-install)
+3. [Get the project](#3-get-the-project)
+4. [Open a terminal in the project folder](#4-open-a-terminal-in-the-project-folder)
+5. [Create the database](#5-create-the-database)
+6. [Create the tables and load the data](#6-create-the-tables-and-load-the-data)
+7. [Run the queries](#7-run-the-queries)
+8. [Run the normalization script](#8-run-the-normalization-script)
+9. [Run the Python search tool](#9-run-the-python-search-tool)
+10. [Look at the data yourself in psql](#10-look-at-the-data-yourself-in-psql)
+11. [Start over / reset](#11-start-over--reset)
+12. [Troubleshooting](#12-troubleshooting)
+13. [Quick reference (all commands)](#13-quick-reference-all-commands)
+
+---
+
+## 1. What is in this repository
+
+| File / folder | What it is |
+|---|---|
+| `Aui_schema_pg.sql` | Creates the 11 tables (with all keys and constraints) and inserts a small starter data set |
+| `Aui_sample_data_pg.sql` | Empties the tables and loads the full AI-generated sample data (30 students, 9 clubs, 15 events, 27 requests, 232 rows in total) |
+| `Aui_queries_pg.sql` | The project's 41 SQL queries (joins, GROUP BY, set operations, subqueries, division, …) |
+| `Submission2_Normalization/Aui_normalization_pg.sql` | Normalization done in SQL: 1NF → 2NF → 3NF → BCNF → 4NF, with checks |
+| `Submission2_Normalization/Normalization.md` | Explanation of each normalization step |
+| `Submission2_Normalization/aui_search.py` | Python program that asks what you want to look for and searches the database |
+| `Submission2_Normalization/requirements.txt` | The Python package the search tool needs (`psycopg`) |
+| `FINAL_REPORT.docx` | Final report (Word). `FINAL_REPORT.md` has the same content |
+| `AUI_Club_Event_Poster.pptx` | Project poster (24 × 36 in). Preview: `docs/poster_preview.png` |
+| `AUI_Club_Event_Facility_Management_Project_Description-1.pdf` | Midterm report (description, business rules, ERDs, data dictionary) |
+| `docs/` | ERD images, screenshots and the logo used by the report and poster |
+
+The 11 project tables are: `student`, `club`, `membership`, `officer`, `event`, `event_club`,
+`registration`, `administrator`, `venue`, `equipment`, `request`.
+
+---
+
+## 2. What you need to install
+
+| Software | Version we used | Needed for |
+|---|---|---|
+| PostgreSQL (includes `psql`) | 18 (16 or newer should work) | the database |
+| Python | 3.12 (3.10 or newer should work) | the search tool only |
+| Git | any | only if you clone the repository (you can also download a ZIP) |
+
+### PostgreSQL
+
+**Windows**
+1. Download the installer from <https://www.postgresql.org/download/windows/> and run it.
+2. Keep the default components (PostgreSQL Server, pgAdmin, Command Line Tools).
+3. Choose a **password for the `postgres` user** and write it down. You will need it every time.
+4. Keep the default port **5432**.
+5. Add `psql` to your PATH so you can type `psql` in any terminal:
+   - Start menu → "Edit the system environment variables" → *Environment Variables…*
+   - Under *User variables*, select `Path` → *Edit* → *New* → `C:\Program Files\PostgreSQL\18\bin`
+   - Click OK everywhere, then **close and reopen** your terminal.
+   - (If you skip this, use the full path instead of `psql`:
+     `"C:\Program Files\PostgreSQL\18\bin\psql.exe"`.)
+
+**macOS**: install [Postgres.app](https://postgresapp.com/) or use Homebrew:
+```bash
+brew install postgresql@18
+brew services start postgresql@18
+```
+
+**Linux (Ubuntu/Debian)**
+```bash
+sudo apt update
+sudo apt install postgresql postgresql-client
+sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'choose_a_password';"
+```
+
+Check that it works (it should print a version number):
+```bash
+psql --version
+```
+
+### Python (only for the search tool)
+
+Download it from <https://www.python.org/downloads/>. On Windows, tick **"Add python.exe to PATH"**
+in the installer. Check:
+```bash
+python --version
+```
+(On macOS/Linux the command may be `python3`. Use `python3` and `pip3` everywhere below if so.)
+
+---
+
+## 3. Get the project
+
+**Option A: clone with Git**
+```bash
+git clone https://github.com/sadox9/aui-club-event-management.git
+cd aui-club-event-management
+```
+
+**Option B: download a ZIP**
+On the GitHub page click **Code → Download ZIP**, extract it, and remember where the folder is.
+
+---
+
+## 4. Open a terminal in the project folder
+
+Every command below must be run **from the project folder** (the one that contains `Aui_schema_pg.sql`).
+
+- **Windows:** open the folder in File Explorer, click the address bar, type `powershell`, press Enter.
+  (Or: open PowerShell and `cd "C:\path\to\aui-club-event-management"`.)
+- **macOS/Linux:** open Terminal and `cd /path/to/aui-club-event-management`.
+
+Check you are in the right place. You should see `Aui_schema_pg.sql` in the list:
+```bash
+ls
+```
+
+---
+
+## 5. Create the database
+
+We keep the project in its own database called **`aui_clubs`**. You only do this once.
+
+```bash
+psql -U postgres -c "CREATE DATABASE aui_clubs;"
+```
+
+- `-U postgres` connects as the `postgres` user. Use your own PostgreSQL user if you have one.
+- psql asks for the password you chose during installation. **Nothing appears while you type it.** That is normal; type it and press Enter.
+- Success looks like: `CREATE DATABASE`.
+- If it says `database "aui_clubs" already exists`, that's fine. Continue.
+
+> **Why a separate database?** If you run `psql` without `-d`, psql uses a database with the same
+> name as your user (e.g. `postgres`). Using `-d aui_clubs` every time keeps all project tables
+> in one place, and the Python tool knows where to find them.
+
+---
+
+## 6. Create the tables and load the data
+
+Run these two commands **in this order**:
+
+```bash
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_schema_pg.sql
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_sample_data_pg.sql
+```
+
+What the options mean:
+
+| Option | Meaning |
+|---|---|
+| `-U postgres` | the PostgreSQL user to connect as |
+| `-d aui_clubs` | the database to use |
+| `-v ON_ERROR_STOP=1` | stop at the first error instead of continuing |
+| `-a` | print every SQL statement as it runs (useful for screenshots) |
+| `-f file.sql` | run the commands in that file |
+
+What you should see:
+- The first time you run `Aui_schema_pg.sql` there are `NOTICE: table "…" does not exist, skipping`
+  messages. These are **normal**: the script first drops old tables if they exist.
+- Then many `CREATE TABLE` and `INSERT 0 n` lines, and finally a few `setval` results.
+- The last lines must **not** contain `ERROR`.
+
+Check the data is there:
+```bash
+psql -U postgres -d aui_clubs -c "SELECT COUNT(*) FROM student;"
+```
+It should print `30`.
+
+> Run `Aui_schema_pg.sql` alone and you get only the small starter data (8 students).
+> `Aui_sample_data_pg.sql` replaces it with the full data set (30 students), so always run both.
+
+---
+
+## 7. Run the queries
+
+```bash
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql
+```
+
+Each query is printed (because of `-a`), followed by its result table. Every query has a comment
+(`-- Q1. …`, `-- Q2. …`) that says what question it answers.
+
+The output is long. To save it to a file and read it in an editor:
+```bash
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql > queries_output.txt
+```
+
+---
+
+## 8. Run the normalization script
+
+```bash
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
+```
+
+- It creates its **own** tables, named after each step: `nf1_…`, `nf2_…`, `nf3_…`, `bcnf_…`, `nf4_…`.
+  It does **not** change the 11 project tables, so you can run it before or after the other scripts.
+- It can be re-run at any time: it drops its own tables first.
+- What to look for in the output:
+  - **C1:** Amber's data is stored 2 times in 1NF and once in 3NF.
+  - **C2, B3, F2, F3:** these checks must show **`(0 rows)`**. That proves each decomposition is lossless.
+  - **B2 and F1:** these show the anomalies of the bad designs. They run inside `BEGIN … ROLLBACK`,
+    so nothing is kept.
+  - **R3:** the final row count of every table.
+- `Submission2_Normalization/Normalization.md` explains every step.
+
+---
+
+## 9. Run the Python search tool
+
+### 9.1 Install the Python package (once)
+
+From the project folder:
+```bash
+pip install -r Submission2_Normalization/requirements.txt
+```
+If `pip` is not found, use `python -m pip install -r Submission2_Normalization/requirements.txt`.
+
+<details>
+<summary>Optional: use a virtual environment (keeps the package out of your global Python)</summary>
+
+Windows (PowerShell):
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r Submission2_Normalization/requirements.txt
+```
+If PowerShell refuses to run the activation script, run this once:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+
+macOS/Linux:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r Submission2_Normalization/requirements.txt
+```
+Activate the environment again each time you open a new terminal.
+</details>
+
+### 9.2 Put your PostgreSQL login in the script
+
+Open `Submission2_Normalization/aui_search.py` in any editor. Near the top you will find:
+
+```python
+DB_USER     = "your_postgres_username"
+DB_PASSWORD = "your_postgres_password"
+DB_NAME     = "aui_clubs"     # database that has the project tables (see README step 5)
+DB_HOST     = "localhost"
+DB_PORT     = 5432
+```
+
+Replace the first two, for example:
+
+```python
+DB_USER     = "postgres"
+DB_PASSWORD = "the password you chose when installing PostgreSQL"
+```
+
+- `DB_NAME` is already `aui_clubs` (the database from step 5). Change it only if you loaded the tables into another database.
+- If you leave `DB_USER` or `DB_PASSWORD` as the placeholder, the program **asks for them** when it starts.
+  The password is hidden while you type.
+- **Do not commit your real password to GitHub.** Keep the placeholders in the shared version and
+  type the password when asked.
+
+### 9.3 Start it
+
+```bash
+python Submission2_Normalization/aui_search.py
+```
+
+You should see `Connected to database.` and this menu:
 
 ```
-psql -v ON_ERROR_STOP=1 -a -f Aui_schema_pg.sql -U <user>
-psql -v ON_ERROR_STOP=1 -a -f Aui_sample_data_pg.sql -U <user>
-psql -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql -U <user>
+What do you want to look for?
+  1) Find a student (by name or email)
+  2) A student's event registrations
+  3) Members and officers of a club
+  4) Events organized by a club
+  5) Events between two dates
+  6) Who registered for an event?
+  7) Venue / equipment requests by status
+  8) Which venues are free at a given time?
+  9) How much equipment is free at a given time?
+  q) Quit
+>
 ```
+
+Type a number and press Enter, then answer the question it asks.
+
+### 9.4 Things to try
+
+| Option | Type this | You get |
+|---|---|---|
+| 1 | `amber` | Amber Alaoui and her clubs (CS Club, Debate Club) |
+| 1 | `@aui.ma` | every student |
+| 2 | `youssef` | Youssef Benani's 5 registrations, with attendance |
+| 3 | `debate` | Debate Club members and roles (President, Vice President, Members) |
+| 4 | `music` | Spring Concert, Jazz Evening, Open Mic Night |
+| 5 | `2026-10-01` then `2026-11-30` | 4 events with their number of registrations |
+| 6 | `hack` | the 5 students registered for AUI Hackathon 2026 |
+| 7 | `pending` | 6 requests that no administrator has reviewed yet |
+| 8 | `2026-12-05 15:00` then `2026-12-05 16:00` | free venues (Main Auditorium is booked then, so it is not listed) |
+| 9 | `2026-04-18 20:00` then `2026-04-18 21:00` | equipment left (Microphone 12 of 20, Speaker System 2 of 6) |
+| q | | quits |
+
+Input rules:
+- Name searches are **not case-sensitive**, and part of a name is enough (`deb` finds "Debate Club").
+  Pressing Enter on an empty search lists everything.
+- Dates are `YYYY-MM-DD` (e.g. `2026-12-05`). Date and time is `YYYY-MM-DD HH:MM` (e.g. `2026-12-05 14:00`).
+  If the format is wrong, the program asks again.
+- The end must be after the start.
+- Options 8 and 9 count only **approved** requests. Pending and rejected ones don't reserve anything
+  (business rules BR-18 and BR-19).
+- Press `Ctrl+C` at any time to quit.
+
+---
+
+## 10. Look at the data yourself in psql
+
+Open an interactive session:
+```bash
+psql -U postgres -d aui_clubs
+```
+
+Useful commands inside psql:
+
+| Command | What it does |
+|---|---|
+| `\dt` | list the tables |
+| `\d student` | show the columns and constraints of a table |
+| `SELECT * FROM club;` | show a table (don't forget the `;`) |
+| `\i Aui_queries_pg.sql` | run a script from inside psql |
+| `\x` | toggle expanded display (handy for wide rows) |
+| `\q` | quit |
+
+---
+
+## 11. Start over / reset
+
+- **Reset the project data:** run step 6 again (both files). The schema script drops and recreates the tables.
+- **Reset the normalization tables:** run step 8 again.
+- **Delete everything:**
+  ```bash
+  psql -U postgres -c "DROP DATABASE aui_clubs;"
+  ```
+  Then start again from step 5.
+
+---
+
+## 12. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `psql: command not found` / `'psql' is not recognized` | psql is not on your PATH. Do step 2, point 5, then reopen the terminal, or use the full path `"C:\Program Files\PostgreSQL\18\bin\psql.exe"` |
+| `password authentication failed for user "postgres"` | Wrong password. Use the one chosen during installation. On Linux, set it with the `ALTER USER` command from step 2 |
+| `connection refused` / `could not connect to server` | The PostgreSQL service is not running. Windows: Start menu → *Services* → start `postgresql-x64-18`. macOS (Homebrew): `brew services start postgresql@18`. Linux: `sudo systemctl start postgresql` |
+| `database "aui_clubs" does not exist` | Do step 5 first |
+| `psql: error: …: No such file or directory` for a `.sql` file | You are not in the project folder. `cd` into it (step 4) |
+| `NOTICE: table "…" does not exist, skipping` | Normal the first time; not an error |
+| `WARNING: Console code page (437) differs from Windows code page (1252)` | Harmless on Windows. To silence it, run `chcp 1252` first |
+| Search tool says `Table not found: relation "club" does not exist` | The tables are not in the database named by `DB_NAME` (default `aui_clubs`). Run steps 5 and 6, or set `DB_NAME` to the database you used |
+| `ModuleNotFoundError: No module named 'psycopg'` | Run step 9.1. If you use a virtual environment, activate it first |
+| `Error: connection failed: … password authentication failed` (search tool) | Fix `DB_USER` / `DB_PASSWORD` in the script, or leave the placeholders and type them when asked |
+| PostgreSQL is on a different port | Add `-p <port>` to every psql command, and set `DB_PORT` in the script |
+| `python` opens the Microsoft Store (Windows) | Python is not installed or not on PATH. Reinstall it with "Add python.exe to PATH" ticked |
+
+---
+
+## 13. Quick reference (all commands)
+
+```bash
+# once
+psql -U postgres -c "CREATE DATABASE aui_clubs;"
+pip install -r Submission2_Normalization/requirements.txt
+
+# database, data and queries
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_schema_pg.sql
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_sample_data_pg.sql
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql
+
+# normalization (1NF -> 4NF)
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
+
+# search tool (put your user/password in the script, or type them when asked)
+python Submission2_Normalization/aui_search.py
+```
+
+Everything above was tested on PostgreSQL 18 and Python 3.12 (Windows): all four SQL scripts run
+without errors and can be re-run, and every search tool option was tried.

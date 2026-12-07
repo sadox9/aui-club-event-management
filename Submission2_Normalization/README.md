@@ -11,18 +11,20 @@ Files:
 ## 1. Normalization script
 
 ```
-psql -v ON_ERROR_STOP=1 -a -f Aui_normalization_pg.sql -U <user>
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
 ```
+
+(Run from the project folder. See the main [README](../README.md) for the full step-by-step setup.)
 
 It only creates and drops its own prefixed tables. The project tables (`student`, `club`, …) are not touched.
 
 ## 2. Search tool
 
-First create the project tables (from the main folder):
+First create the project tables (from the project folder):
 
 ```
-psql -v ON_ERROR_STOP=1 -f Aui_schema_pg.sql -U <user>
-psql -v ON_ERROR_STOP=1 -f Aui_sample_data_pg.sql -U <user>
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -f Aui_schema_pg.sql
+psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -f Aui_sample_data_pg.sql
 ```
 
 Then open `aui_search.py` and replace the placeholders at the top with your own login:
@@ -30,7 +32,7 @@ Then open `aui_search.py` and replace the placeholders at the top with your own 
 ```python
 DB_USER     = "your_postgres_username"
 DB_PASSWORD = "your_postgres_password"
-DB_NAME     = "postgres"      # database that has the project tables
+DB_NAME     = "aui_clubs"     # database that has the project tables
 DB_HOST     = "localhost"
 DB_PORT     = 5432
 ```
@@ -38,8 +40,8 @@ DB_PORT     = 5432
 If you leave the user or password as the placeholder, the program asks for it.
 
 ```
-pip install -r requirements.txt
-python aui_search.py
+pip install -r Submission2_Normalization/requirements.txt
+python Submission2_Normalization/aui_search.py
 ```
 
 Menu:
