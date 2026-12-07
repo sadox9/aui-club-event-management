@@ -14,7 +14,7 @@ from datetime import datetime
 # DATABASE CONNECTION - replace these placeholders with your own PostgreSQL login
 DB_USER     = "your_postgres_username"
 DB_PASSWORD = "your_postgres_password"
-DB_NAME     = "aui_clubs"     # database that has the project tables (see README step 5)
+DB_NAME     = "aui_db"        # database that has the project tables (see README step 5)
 DB_HOST     = "localhost"
 DB_PORT     = 5432
 

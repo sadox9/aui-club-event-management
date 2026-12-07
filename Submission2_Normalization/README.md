@@ -11,7 +11,7 @@ Files:
 ## 1. Normalization script
 
 ```
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
 ```
 
 (Run from the project folder. See the main [README](../README.md) for the full step-by-step setup.)
@@ -23,8 +23,8 @@ It only creates and drops its own prefixed tables. The project tables (`student`
 First create the project tables (from the project folder):
 
 ```
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -f Aui_schema_pg.sql
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -f Aui_sample_data_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -f Aui_schema_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -f Aui_sample_data_pg.sql
 ```
 
 Then open `aui_search.py` and replace the placeholders at the top with your own login:
@@ -32,7 +32,7 @@ Then open `aui_search.py` and replace the placeholders at the top with your own 
 ```python
 DB_USER     = "your_postgres_username"
 DB_PASSWORD = "your_postgres_password"
-DB_NAME     = "aui_clubs"     # database that has the project tables
+DB_NAME     = "aui_db"     # database that has the project tables
 DB_HOST     = "localhost"
 DB_PORT     = 5432
 ```

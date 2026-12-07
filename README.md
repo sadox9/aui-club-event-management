@@ -130,19 +130,19 @@ ls
 
 ## 5. Create the database
 
-We keep the project in its own database called **`aui_clubs`**. You only do this once.
+We keep the project in its own database called **`aui_db`**. You only do this once.
 
 ```bash
-psql -U postgres -c "CREATE DATABASE aui_clubs;"
+psql -U postgres -c "CREATE DATABASE aui_db;"
 ```
 
 - `-U postgres` connects as the `postgres` user. Use your own PostgreSQL user if you have one.
 - psql asks for the password you chose during installation. **Nothing appears while you type it.** That is normal; type it and press Enter.
 - Success looks like: `CREATE DATABASE`.
-- If it says `database "aui_clubs" already exists`, that's fine. Continue.
+- If it says `database "aui_db" already exists`, that's fine. Continue.
 
 > **Why a separate database?** If you run `psql` without `-d`, psql uses a database with the same
-> name as your user (e.g. `postgres`). Using `-d aui_clubs` every time keeps all project tables
+> name as your user (e.g. `postgres`). Using `-d aui_db` every time keeps all project tables
 > in one place, and the Python tool knows where to find them.
 
 ---
@@ -152,8 +152,8 @@ psql -U postgres -c "CREATE DATABASE aui_clubs;"
 Run these two commands **in this order**:
 
 ```bash
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_schema_pg.sql
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_sample_data_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_schema_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_sample_data_pg.sql
 ```
 
 What the options mean:
@@ -161,7 +161,7 @@ What the options mean:
 | Option | Meaning |
 |---|---|
 | `-U postgres` | the PostgreSQL user to connect as |
-| `-d aui_clubs` | the database to use |
+| `-d aui_db` | the database to use |
 | `-v ON_ERROR_STOP=1` | stop at the first error instead of continuing |
 | `-a` | print every SQL statement as it runs (useful for screenshots) |
 | `-f file.sql` | run the commands in that file |
@@ -174,7 +174,7 @@ What you should see:
 
 Check the data is there:
 ```bash
-psql -U postgres -d aui_clubs -c "SELECT COUNT(*) FROM student;"
+psql -U postgres -d aui_db -c "SELECT COUNT(*) FROM student;"
 ```
 It should print `30`.
 
@@ -186,7 +186,7 @@ It should print `30`.
 ## 7. Run the queries
 
 ```bash
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql
 ```
 
 Each query is printed (because of `-a`), followed by its result table. Every query has a comment
@@ -194,7 +194,7 @@ Each query is printed (because of `-a`), followed by its result table. Every que
 
 The output is long. To save it to a file and read it in an editor:
 ```bash
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql > queries_output.txt
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql > queries_output.txt
 ```
 
 ---
@@ -202,7 +202,7 @@ psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql > quer
 ## 8. Run the normalization script
 
 ```bash
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
 ```
 
 - It creates its **own** tables, named after each step: `nf1_…`, `nf2_…`, `nf3_…`, `bcnf_…`, `nf4_…`.
@@ -256,7 +256,7 @@ Open `Submission2_Normalization/aui_search.py` in any editor. Near the top you w
 ```python
 DB_USER     = "your_postgres_username"
 DB_PASSWORD = "your_postgres_password"
-DB_NAME     = "aui_clubs"     # database that has the project tables (see README step 5)
+DB_NAME     = "aui_db"     # database that has the project tables (see README step 5)
 DB_HOST     = "localhost"
 DB_PORT     = 5432
 ```
@@ -268,7 +268,7 @@ DB_USER     = "postgres"
 DB_PASSWORD = "the password you chose when installing PostgreSQL"
 ```
 
-- `DB_NAME` is already `aui_clubs` (the database from step 5). Change it only if you loaded the tables into another database.
+- `DB_NAME` is already `aui_db` (the database from step 5). Change it only if you loaded the tables into another database.
 - If you leave `DB_USER` or `DB_PASSWORD` as the placeholder, the program **asks for them** when it starts.
   The password is hidden while you type.
 - **Do not commit your real password to GitHub.** Keep the placeholders in the shared version and
@@ -331,7 +331,7 @@ Input rules:
 
 Open an interactive session:
 ```bash
-psql -U postgres -d aui_clubs
+psql -U postgres -d aui_db
 ```
 
 Useful commands inside psql:
@@ -353,7 +353,7 @@ Useful commands inside psql:
 - **Reset the normalization tables:** run step 8 again.
 - **Delete everything:**
   ```bash
-  psql -U postgres -c "DROP DATABASE aui_clubs;"
+  psql -U postgres -c "DROP DATABASE aui_db;"
   ```
   Then start again from step 5.
 
@@ -366,11 +366,11 @@ Useful commands inside psql:
 | `psql: command not found` / `'psql' is not recognized` | psql is not on your PATH. Do step 2, point 5, then reopen the terminal, or use the full path `"C:\Program Files\PostgreSQL\18\bin\psql.exe"` |
 | `password authentication failed for user "postgres"` | Wrong password. Use the one chosen during installation. On Linux, set it with the `ALTER USER` command from step 2 |
 | `connection refused` / `could not connect to server` | The PostgreSQL service is not running. Windows: Start menu → *Services* → start `postgresql-x64-18`. macOS (Homebrew): `brew services start postgresql@18`. Linux: `sudo systemctl start postgresql` |
-| `database "aui_clubs" does not exist` | Do step 5 first |
+| `database "aui_db" does not exist` | Do step 5 first |
 | `psql: error: …: No such file or directory` for a `.sql` file | You are not in the project folder. `cd` into it (step 4) |
 | `NOTICE: table "…" does not exist, skipping` | Normal the first time; not an error |
 | `WARNING: Console code page (437) differs from Windows code page (1252)` | Harmless on Windows. To silence it, run `chcp 1252` first |
-| Search tool says `Table not found: relation "club" does not exist` | The tables are not in the database named by `DB_NAME` (default `aui_clubs`). Run steps 5 and 6, or set `DB_NAME` to the database you used |
+| Search tool says `Table not found: relation "club" does not exist` | The tables are not in the database named by `DB_NAME` (default `aui_db`). Run steps 5 and 6, or set `DB_NAME` to the database you used |
 | `ModuleNotFoundError: No module named 'psycopg'` | Run step 9.1. If you use a virtual environment, activate it first |
 | `Error: connection failed: … password authentication failed` (search tool) | Fix `DB_USER` / `DB_PASSWORD` in the script, or leave the placeholders and type them when asked |
 | PostgreSQL is on a different port | Add `-p <port>` to every psql command, and set `DB_PORT` in the script |
@@ -382,16 +382,16 @@ Useful commands inside psql:
 
 ```bash
 # once
-psql -U postgres -c "CREATE DATABASE aui_clubs;"
+psql -U postgres -c "CREATE DATABASE aui_db;"
 pip install -r Submission2_Normalization/requirements.txt
 
 # database, data and queries
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_schema_pg.sql
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_sample_data_pg.sql
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_schema_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_sample_data_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql
 
 # normalization (1NF -> 4NF)
-psql -U postgres -d aui_clubs -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
 
 # search tool (put your user/password in the script, or type them when asked)
 python Submission2_Normalization/aui_search.py
