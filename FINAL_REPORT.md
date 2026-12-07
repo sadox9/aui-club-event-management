@@ -1,7 +1,7 @@
 # AUI Club, Event & Facility Management System: Final Report
 
 **CSC 3326 Database Systems, Fall 2026** · Supervised by Dr. Nasser Assem
-**Team:** Rania Jahel, Ibrahim El Moutaouafiq, Mohamed Yassine El Idrissi, Saadeddine El Hajjaji, Hanae Dkhir
+**Team:** Rania Jahel, Ibrahim El Moutaouafiq, Saadeddine El Hajjaji, Hanae Dkhir
 
 ---
 
