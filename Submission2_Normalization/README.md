@@ -3,63 +3,59 @@
 CSC 3326 database project (PostgreSQL), second submission.
 
 Files:
-- `Normalization.md`: the UNF → 1NF → 2NF → 3NF write-up (functional dependencies, anomalies, final schema)
-- `Aui_normalization_pg.sql`: does the normalization in SQL, one schema per step (`unf`, `nf1`, `nf2`, `nf3`), then runs the checks (including a lossless-join test)
-- `aui_search.py`: interactive Python program (psycopg 3) that asks the user what to look for and queries the database
+- `Normalization.md`: the UNF → 1NF → 2NF → 3NF → BCNF → 4NF write-up
+- `Aui_normalization_pg.sql`: runs every normalization step in SQL with its checks. Each step's tables are prefixed `nf1_`, `nf2_`, `nf3_`, `bcnf_`, `nf4_`
+- `aui_search.py`: Python program (psycopg 3) that asks the user what to look for and queries the project tables
 - `requirements.txt`: Python dependency
 
-## 1. Run the normalization script
-
-Run it from this folder. It only creates the `unf`, `nf1`, `nf2` and `nf3` schemas and does not touch `public`:
+## 1. Normalization script
 
 ```
 psql -v ON_ERROR_STOP=1 -a -f Aui_normalization_pg.sql -U <user>
 ```
 
-## 2. Run the search tool
+It only creates and drops its own prefixed tables. The project tables (`student`, `club`, …) are not touched.
+
+## 2. Search tool
+
+First create the project tables (from the main folder):
 
 ```
-pip install -r requirements.txt
-
-# search the main project tables (public schema, from ../Aui_schema_pg.sql + ../Aui_sample_data_pg.sql)
-python aui_search.py -U <user>
-
-# or search the tables built by the normalization script
-python aui_search.py -U <user> --schema nf3
+psql -v ON_ERROR_STOP=1 -f Aui_schema_pg.sql -U <user>
+psql -v ON_ERROR_STOP=1 -f Aui_sample_data_pg.sql -U <user>
 ```
 
-**Set your login:** open `aui_search.py` and replace the placeholders near the top:
+Then open `aui_search.py` and replace the placeholders at the top with your own login:
 
 ```python
 DB_USER     = "your_postgres_username"
 DB_PASSWORD = "your_postgres_password"
-DB_NAME     = "postgres"      # database that holds the project tables
+DB_NAME     = "postgres"      # database that has the project tables
 DB_HOST     = "localhost"
-DB_PORT     = "5432"
+DB_PORT     = 5432
 ```
 
-If you leave the placeholders as they are, the program asks for the user and password when it starts.
-Command-line options (`-H host`, `-p port`, `-U user`, `-d database`, `-s schema`) and the
-`PGHOST` / `PGPORT` / `PGUSER` / `PGDATABASE` / `PGPASSWORD` environment variables take
-priority over the values in the file.
+If you leave the user or password as the placeholder, the program asks for it.
+
+```
+pip install -r requirements.txt
+python aui_search.py
+```
 
 Menu:
 
 ```
-What do you want to look for?
   1) Find a student (by name or email)
-  2) Show a student's clubs and registrations
-  3) Show a club's members, officers and events
-  4) Find events (by name, date range, upcoming)
-  5) Who registered for an event?
-  6) Venue / equipment requests by status
-  7) Which venues are free at a given time?
-  8) How much equipment is free at a given time?
-  9) How many requests did each admin review?
-  0) Quit
+  2) A student's event registrations
+  3) Members and officers of a club
+  4) Events organized by a club
+  5) Events between two dates
+  6) Who registered for an event?
+  7) Venue / equipment requests by status
+  8) Which venues are free at a given time?
+  9) How much equipment is free at a given time?
+  q) Quit
 ```
 
-Notes:
-- All user input is passed as query parameters (`%s`), never pasted into the SQL, so SQL injection is not possible.
-- The connection is opened read-only, so the tool cannot change any data.
-- Options 7 and 8 apply business rules BR-18 and BR-19: only **approved** requests that overlap the chosen time block a venue or use up equipment stock.
+All user input is passed with `%s` parameters, never pasted into the SQL. Options 8 and 9 apply BR-18
+and BR-19: only **approved** requests that overlap the chosen time block a venue or use up equipment.

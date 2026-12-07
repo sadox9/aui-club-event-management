@@ -7,8 +7,11 @@ Files:
 - Aui_sample_data_pg.sql - more sample data (empties the tables first)
 - Aui_queries_pg.sql - our queries
 - AUI_Club_Event_Facility_Management_Project_Description-1.pdf - project description
-- Submission2_Normalization/ - second submission: UNF -> 1NF -> 2NF -> 3NF normalization
-  in SQL, plus an interactive Python (psycopg) search tool (see its README)
+- Submission2_Normalization/ - normalization UNF -> 1NF -> 2NF -> 3NF -> BCNF -> 4NF in SQL,
+  plus the Python (psycopg) search tool (see its README)
+- FINAL_REPORT.md - final report
+- AUI_Club_Event_Poster.pptx - poster (24 x 36 in); preview in docs/poster_preview.png
+- docs/ - ERD images and screenshots used by the report
 
 To run (in order):
 
