@@ -93,6 +93,7 @@ so every join is lossless.
 | `Aui_queries_pg.sql` | 41 queries |
 | `Submission2_Normalization/Aui_normalization_pg.sql` | the normalization steps and their checks |
 | `Submission2_Normalization/aui_search.py` | Python front-end |
+| `run_all.sh` | one command (Git Bash / macOS / Linux) that finds the project files, `psql` and the port, creates `aui_db`, runs all the SQL scripts and starts the search tool; asks only for the PostgreSQL user and password |
 
 ```
 psql -v ON_ERROR_STOP=1 -a -f Aui_schema_pg.sql -U <user>
@@ -101,6 +102,8 @@ psql -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql -U <user>
 psql -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql -U <user>
 python Submission2_Normalization/aui_search.py
 ```
+
+Or everything at once: `bash run_all.sh`.
 
 ### 5.1 Sample data (AI-generated)
 
@@ -178,6 +181,7 @@ queries through a cursor with `%s` parameters, and loop on user input. Its menu 
 | Search tool port detection: PostgreSQL on 5432; a second PostgreSQL (other password) checked first; PostgreSQL only on a non-standard port | always connects to the server that has `aui_db` |
 | Search tool: database server stopped during use | prints "Lost connection" and ends (no repeated errors) |
 | Search tool: start-up time | under 1 second |
+| `run_all.sh`: from the project folder; from another folder with `psql` not on the PATH; wrong password | finds the files, `psql` and the port (skipped 5432/5433, used 5439), loads 30 students, starts the search tool; wrong password stops with an error before any SQL runs |
 
 ## 8. Screenshots
 

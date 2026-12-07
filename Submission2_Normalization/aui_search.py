@@ -6,7 +6,7 @@
 # Usage: python aui_search.py                                                      #
 ####################################################################################
 
-import psycopg, sys, socket, re
+import psycopg, sys, socket, re, os
 from getpass import getpass
 from datetime import datetime
 
@@ -320,16 +320,28 @@ def port_is_open(p):
 
 
 # 1. log in
+# If run_all.sh already asked for the login, it passes it in the standard PostgreSQL
+# variables PGUSER / PGPASSWORD / PGPORT, so the user is not asked a second time.
 print("Log in to PostgreSQL (database " + DB_NAME + " on " + DB_HOST + ")")
 try:
-  user = input("PostgreSQL user (press Enter for " + DEFAULT_USER + "): ").strip()
+  user = os.environ.get("PGUSER", "").strip()
+  if user == "":
+    user = input("PostgreSQL user (press Enter for " + DEFAULT_USER + "): ").strip()
   if user == "":
     user = DEFAULT_USER
-  password = ask_password("Password for " + user + " (hidden while you type): ")
+  password = os.environ.get("PGPASSWORD")
+  if password is None:
+    password = ask_password("Password for " + user + " (hidden while you type): ")
+  else:
+    print("Using the login given by run_all.sh (user " + user + ").")
 except (KeyboardInterrupt, EOFError):
   print()
   print("Cancelled.")
   sys.exit(EXIT_OTHER_ERROR)
+
+if os.environ.get("PGPORT", "").isdigit():       # a known port is tried first
+  known = int(os.environ["PGPORT"])
+  PORTS_TO_TRY = [known] + [p for p in PORTS_TO_TRY if p != known]
 
 # 2. find the port automatically: look for PostgreSQL servers, then use the first
 #    one that accepts this login and has the project database

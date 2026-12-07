@@ -10,6 +10,32 @@ It also includes a step-by-step normalization (1NF → 4NF) and a Python search 
 
 ---
 
+## Quick start: one command does everything
+
+`run_all.sh` sets up and runs the whole project, and asks **only for your PostgreSQL user name and password**:
+
+```bash
+bash run_all.sh
+```
+
+- **Windows:** run it in **Git Bash** (installed with Git: right-click the project folder → *Open Git Bash here*).
+- **macOS / Linux:** run it in Terminal.
+
+What it does, in order:
+1. finds the project files (next to the script, or anywhere in your home folder)
+2. finds `psql`, even if it is not on your PATH (e.g. `C:\Program Files\PostgreSQL\18\bin`)
+3. asks for the PostgreSQL user (Enter for `postgres`) and password, **once**
+4. finds the PostgreSQL port by itself (5432-5440)
+5. creates the database `aui_db` if it does not exist
+6. runs `Aui_schema_pg.sql`, `Aui_sample_data_pg.sql`, `Aui_queries_pg.sql` and the normalization script, saving their full output in a `logs/` folder
+7. shows how many students, clubs, events, registrations and requests were loaded
+8. installs `psycopg` if needed and starts the Python search tool **without asking for the login again**
+
+If something goes wrong, it stops with `ERROR: …` and a `Fix:` line (e.g. wrong password, PostgreSQL not running).
+The sections below explain how to do each step by hand.
+
+---
+
 ## Contents
 
 1. [What is in this repository](#1-what-is-in-this-repository)
@@ -42,6 +68,7 @@ It also includes a step-by-step normalization (1NF → 4NF) and a Python search 
 | `FINAL_REPORT.docx` | Final report (Word). `FINAL_REPORT.md` has the same content |
 | `AUI_Club_Event_Poster.pptx` | Project poster (24 × 36 in). Preview: `docs/poster_preview.png` |
 | `AUI_Club_Event_Facility_Management_Project_Description-1.pdf` | Midterm report (description, business rules, ERDs, data dictionary) |
+| `run_all.sh` | One command that sets up and runs everything; asks only for the PostgreSQL user and password |
 | `docs/` | ERD images, screenshots and the logo used by the report and poster |
 
 The 11 project tables are: `student`, `club`, `membership`, `officer`, `event`, `event_club`,
