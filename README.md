@@ -299,6 +299,28 @@ What do you want to look for?
 
 Type a number and press Enter, then answer the question it asks.
 
+### If it cannot connect
+
+If the connection fails, the program does not start. It prints what went wrong and how to fix it,
+then exits with an error code:
+
+```
+ERROR 1: could not connect to the database.
+  Reason: wrong user name or password (user 'postgres').
+  Fix:    check DB_USER / DB_PASSWORD at the top of this file, or type them again.
+  Details: password authentication failed for user "postgres"
+```
+
+| Exit code | Meaning | What to do |
+|---|---|---|
+| `0` | connected and quit normally | nothing |
+| `1` | wrong user name or password | fix `DB_USER` / `DB_PASSWORD`, or type them again when asked |
+| `2` | the database (`DB_NAME`) does not exist | do steps 5 and 6, or set `DB_NAME` to the database you used |
+| `3` | no PostgreSQL server answered (not running, wrong host or port) | start the PostgreSQL service (see Troubleshooting), check `DB_HOST` / `DB_PORT` |
+| `4` | any other connection error | read the `Details:` line |
+
+To see the exit code after the program stops: PowerShell `echo $LASTEXITCODE`, macOS/Linux `echo $?`.
+
 ### 9.4 Things to try
 
 | Option | Type this | You get |

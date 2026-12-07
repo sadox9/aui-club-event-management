@@ -258,6 +258,33 @@ password = DB_PASSWORD
 if password == "your_postgres_password":
   password = getpass("Password for " + user + ": ")
 
+# Exit codes used when the connection fails (0 means the program ended normally)
+EXIT_LOGIN_FAILED   = 1   # wrong user name or password
+EXIT_NO_DATABASE    = 2   # the database DB_NAME does not exist
+EXIT_NO_SERVER      = 3   # PostgreSQL is not running, or wrong host / port
+EXIT_OTHER_ERROR    = 4   # anything else
+
+
+def connection_failed(code, reason, hint, details):
+  """Print a clear error message and stop the program with an error code."""
+  print()
+  print("ERROR " + str(code) + ": could not connect to the database.")
+  print("  Reason: " + reason)
+  print("  Fix:    " + hint)
+  print("  Details: " + details)
+  sys.exit(code)
+
+
+def short_details(error_text):
+  """Keep only the useful part of a psycopg connection error message."""
+  text = error_text.strip().splitlines()[-1] if error_text.strip() else "no details"
+  if "FATAL:" in text:
+    return text.split("FATAL:")[-1].strip()       # e.g. password authentication failed ...
+  if "': " in text:
+    return text.split("': ")[-1].strip()          # e.g. connection timeout expired
+  return text
+
+
 try:
   # autocommit so one failed query doesn't break every query after it
   conn = psycopg.connect(host=DB_HOST,
@@ -265,11 +292,34 @@ try:
         dbname=DB_NAME,
         user=user,
         password=password,
-        autocommit=True)
-  print("Connected to database.")
+        autocommit=True,
+        connect_timeout=5)       # give up after 5 seconds instead of hanging
+  print("Connected to database " + DB_NAME + ".")
+except psycopg.OperationalError as e:
+  message = short_details(str(e))
+  text = str(e).lower()
+  if "password authentication failed" in text or ("role" in text and "does not exist" in text):
+    connection_failed(EXIT_LOGIN_FAILED,
+        "wrong user name or password (user '" + user + "').",
+        "check DB_USER / DB_PASSWORD at the top of this file, or type them again.",
+        message)
+  elif "database" in text and "does not exist" in text:
+    connection_failed(EXIT_NO_DATABASE,
+        "the database '" + DB_NAME + "' does not exist.",
+        "create it and load the data (README steps 5 and 6), or change DB_NAME.",
+        message)
+  elif ("connection refused" in text or "could not connect" in text or "timeout" in text
+        or "could not translate host name" in text or "timed out" in text
+        or "failed to resolve host" in text):
+    connection_failed(EXIT_NO_SERVER,
+        "no PostgreSQL server answered at " + DB_HOST + ":" + str(DB_PORT) + ".",
+        "start the PostgreSQL service, or check DB_HOST / DB_PORT.",
+        message)
+  else:
+    connection_failed(EXIT_OTHER_ERROR, "unexpected connection error.",
+        "read the details below.", message)
 except Exception as e:
-  print("Error:", e)
-  sys.exit()
+  connection_failed(EXIT_OTHER_ERROR, "unexpected error.", "read the details below.", str(e))
 
 cur = conn.cursor()
 
