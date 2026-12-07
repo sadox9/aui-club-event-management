@@ -6,7 +6,7 @@
 # Usage: python aui_search.py                                                      #
 ####################################################################################
 
-import psycopg, sys, socket
+import psycopg, sys, socket, re
 from getpass import getpass
 from datetime import datetime
 
@@ -43,10 +43,20 @@ def print_rows(cur, headers):
   print(len(rows), "row(s)")
 
 
-def like_pattern(text):
-  """Search text for LIKE: % and _ typed by the user are matched literally."""
-  text = text.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-  return "%" + text + "%"
+def word_regex(text):
+  """Build a regular expression for PostgreSQL's ~* (case-insensitive regex match)
+  that finds the text at the START of a word:
+    "aya"  -> \\maya  : matches "Aya Benjelloun" but not "Rayan" (r-aya-n)
+    "benj" -> \\mbenj : matches the last name "Benjelloun"
+  \\m means "start of a word" in PostgreSQL. re.escape() makes characters such as
+  . ( * % typed by the user match literally."""
+  text = text.strip()
+  if text == "":
+    return ""                                     # empty search = everything
+  pattern = re.escape(text)
+  if re.match(r"\w", text):                       # only words can have a word start;
+    pattern = r"\m" + pattern                     # "@aui.ma" is matched anywhere
+  return pattern
 
 
 def ask_date(prompt, with_time=False):
@@ -93,20 +103,20 @@ def ask_period(with_time):
 # ----------------------------------------------------------------------------------
 
 def find_student(cur):
-  text = like_pattern(input("Student name or email (part of it is fine): "))
+  text = word_regex(input("Student name or email (start of a name is fine): "))
   cur.execute("""
       SELECT s.student_id, s.student_name, s.email, c.club_name
         FROM student s
         LEFT JOIN membership m ON m.student_id = s.student_id
         LEFT JOIN club c       ON c.club_id = m.club_id
-       WHERE LOWER(s.student_name) LIKE %s OR LOWER(s.email) LIKE %s
+       WHERE s.student_name ~* %s OR s.email ~* %s
        ORDER BY s.student_name, c.club_name;
       """, (text, text))
   print_rows(cur, ["ID", "Student", "Email", "Club"])
 
 
 def student_registrations(cur):
-  text = like_pattern(input("Student name: "))
+  text = word_regex(input("Student name: "))
   cur.execute("""
       SELECT s.student_name, e.event_name, e.event_date, r.registration_date,
              CASE WHEN r.attended IS NULL THEN 'not recorded'
@@ -115,14 +125,14 @@ def student_registrations(cur):
         FROM student s
         JOIN registration r ON r.student_id = s.student_id
         JOIN event e        ON e.event_id = r.event_id
-       WHERE LOWER(s.student_name) LIKE %s
+       WHERE s.student_name ~* %s
        ORDER BY s.student_name, e.event_date;
       """, (text,))
   print_rows(cur, ["Student", "Event", "Event date", "Registered on", "Attended"])
 
 
 def club_members(cur):
-  text = like_pattern(input("Club name (part of it is fine): "))
+  text = word_regex(input("Club name (start of a word is fine): "))
   cur.execute("""
       SELECT c.club_name, s.student_name, m.join_date,
              COALESCE(o.officer_role, 'Member')
@@ -130,20 +140,20 @@ def club_members(cur):
         JOIN membership m   ON m.club_id = c.club_id
         JOIN student s      ON s.student_id = m.student_id
         LEFT JOIN officer o ON o.student_id = m.student_id AND o.club_id = m.club_id
-       WHERE LOWER(c.club_name) LIKE %s
+       WHERE c.club_name ~* %s
        ORDER BY c.club_name, s.student_name;
       """, (text,))
   print_rows(cur, ["Club", "Student", "Joined", "Role"])
 
 
 def club_events(cur):
-  text = like_pattern(input("Club name (part of it is fine): "))
+  text = word_regex(input("Club name (start of a word is fine): "))
   cur.execute("""
       SELECT c.club_name, e.event_name, e.event_date
         FROM club c
         JOIN event_club ec ON ec.club_id = c.club_id
         JOIN event e       ON e.event_id = ec.event_id
-       WHERE LOWER(c.club_name) LIKE %s
+       WHERE c.club_name ~* %s
        ORDER BY c.club_name, e.event_date;
       """, (text,))
   print_rows(cur, ["Club", "Event", "Date"])
@@ -165,7 +175,7 @@ def events_between(cur):
 
 
 def event_registrations(cur):
-  text = like_pattern(input("Event name (part of it is fine): "))
+  text = word_regex(input("Event name (start of a word is fine): "))
   cur.execute("""
       SELECT e.event_name, s.student_name, r.registration_date,
              CASE WHEN r.attended IS NULL THEN 'not recorded'
@@ -174,7 +184,7 @@ def event_registrations(cur):
         FROM event e
         JOIN registration r ON r.event_id = e.event_id
         JOIN student s      ON s.student_id = r.student_id
-       WHERE LOWER(e.event_name) LIKE %s
+       WHERE e.event_name ~* %s
        ORDER BY e.event_name, s.student_name;
       """, (text,))
   print_rows(cur, ["Event", "Student", "Registered on", "Attended"])

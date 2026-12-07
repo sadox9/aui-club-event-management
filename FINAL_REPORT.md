@@ -156,7 +156,7 @@ queries through a cursor with `%s` parameters, and loop on user input. Its menu 
 
 - **Dates:** a date that isn't `YYYY-MM-DD` is asked again, and Enter on an empty line goes back to the menu.
 - **Time periods:** an end before the start is refused.
-- **Searches:** `%` and `_` in a search are treated as plain characters.
+- **Searches:** names are matched at the start of a word with a PostgreSQL regular expression (`~*` with `\m`). So `aya` finds Aya Benjelloun but not Rayan, and `benj` finds her by last name. The typed text is escaped with `re.escape`, so characters like `(`, `*` or `%` are matched literally.
 - **Lost connection:** if the connection drops during use, the program stops with "Lost connection" instead of failing on every option.
 
 | | |
@@ -172,6 +172,7 @@ queries through a cursor with `%s` parameters, and loop on user input. Its menu 
 | Normalization script: final row counts match the starter data | 8 students, 4 clubs, 11 memberships, 5 events, 6 requests |
 | Search tool: all 9 options on the sample data | correct results |
 | Search tool: bad input (invalid date, unknown option or status, `%` in a search) | message, then asks again; program keeps running |
+| Search tool: word-start matching (`aya`, `benj`, `ray`, `AYA`, `@aui.ma`, and `(`, `[a-z]`, `a+b` typed as text) | `aya` returns only Aya Benjelloun (not Rayan); special characters cause no errors |
 | Search tool hang audit: input cut off at every prompt, 10 bad dates in a row, 15 invalid menu choices (36 automated runs, 30 s limit each) | 36 of 36 passed: no hang, no infinite loop |
 | Search tool login: wrong password, unknown user, missing database, no server | exit codes 1, 1, 2, 3 with a clear message |
 | Search tool port detection: PostgreSQL on 5432; a second PostgreSQL (other password) checked first; PostgreSQL only on a non-standard port | always connects to the server that has `aui_db` |

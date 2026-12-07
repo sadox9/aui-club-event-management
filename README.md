@@ -353,7 +353,9 @@ To see the exit code after the program stops: PowerShell `echo $LASTEXITCODE`, m
 
 Input rules:
 - At a date question, **press Enter on an empty line to go back to the menu**.
-- Name searches are **not case-sensitive**, and part of a name is enough (`deb` finds "Debate Club").
+- Name searches are **not case-sensitive** and match the **start of a word**: `aya` finds Aya Benjelloun
+  (but not Rayan), `benj` finds her by last name, `deb` finds "Debate Club". Text in the middle of a word
+  (`bate`) does not match. Searches that contain `@` or `.` (emails) match anywhere, e.g. `@aui.ma`.
   Pressing Enter on an empty search lists everything.
 - Dates are `YYYY-MM-DD` (e.g. `2026-12-05`). Date and time is `YYYY-MM-DD HH:MM` (e.g. `2026-12-05 14:00`).
   If the format is wrong, the program asks again (or press Enter to go back).
