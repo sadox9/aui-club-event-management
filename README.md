@@ -36,9 +36,11 @@ The sections below explain how to do each step by hand.
 
 ---
 
-## Web interface
+## Web interface (admin panel)
 
-The project's front end is a web application (`web_app/`, Flask + psycopg). After the database is loaded
+The project's front end is an **admin panel** (`web_app/`, Flask + psycopg) for the people who run the
+system: university administrators and club officers. It is not a public student portal; students do not
+log in to it. After the database is loaded
 (Quick start above, or steps 5 and 6 below):
 
 ```bash
@@ -94,7 +96,7 @@ Press `Ctrl+C` in the terminal to stop the server.
 | `FINAL_REPORT.docx` | Final report (Word). `FINAL_REPORT.md` has the same content |
 | `AUI_Club_Event_Poster.pptx` | Project poster (24 × 36 in). Preview: `docs/poster_preview.png` |
 | `AUI_Club_Event_Facility_Management_Project_Description-1.pdf` | Midterm report (description, business rules, ERDs, data dictionary) |
-| `web_app/` | Web interface (Flask): log in, search, register students, review requests, check availability |
+| `web_app/` | Admin panel (Flask): log in, search, register students, review requests, check availability |
 | `run_all.sh` | One command that sets up and runs everything; asks only for the PostgreSQL user and password |
 | `docs/` | ERD images, screenshots and the logo used by the report and poster |
 

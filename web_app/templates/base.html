@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>{% block title %}AUI Clubs & Events{% endblock %}</title>
+  <title>{% block title %}AUI Clubs & Events - Admin Panel{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 {% if login %}
 <header>
-  <div class="brand">AUI Clubs & Events</div>
+  <div class="brand">AUI Clubs & Events &middot; Admin Panel</div>
   <nav>
     <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">Dashboard</a>
     <a href="{{ url_for('students') }}" class="{{ 'active' if request.endpoint in ('students', 'student') }}">Students</a>

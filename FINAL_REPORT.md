@@ -97,7 +97,7 @@ Students, officers and administrators are the three user groups identified in th
 #### 2.3.7 Reporting and Application Access
 
 - Provide reports such as members per club, attendance per event, pending requests and administrator workload.
-- Provide a web interface, protected by a login, through which users search the data, register students and review requests without writing SQL.
+- Provide a web admin panel, protected by a login, through which administrators and club officers search the data, register students and review requests without writing SQL.
 
 ### 2.4 Non-Functional Requirements
 
@@ -551,11 +551,11 @@ Approving a second booking of the Main Auditorium during the Inter-University De
 
 ## 7. Application Interface
 
-As required by the syllabus, the database is integrated with a web interface. A command-line search tool and a setup script complete the application.
+As required by the syllabus, the database is integrated with a web interface. The interface is an admin panel: it is used by the people who manage the system (university administrators and club officers), not by students as a public portal. This matches where the work of the system happens: administrators review facility requests, officers manage registrations and attendance, and both need searches over the whole database. A command-line search tool and a setup script complete the application.
 
 ### 7.1 Architecture and Database Access
 
-The web interface (`web_app/app.py`) is a Flask application that talks to PostgreSQL through psycopg 3, the same driver used in class. Each page opens a connection with the logged-in user's credentials, runs parameterized SQL (`cursor.execute(sql, params)` with `%s` placeholders) and renders the rows with an HTML template. There is no separate data layer: the SQL of each page is written directly in its Flask function, so it can be read next to the queries of Section 6.3. It is started with `python web_app/app.py` and opened at http://127.0.0.1:5000.
+The admin panel (`web_app/app.py`) is a Flask application that talks to PostgreSQL through psycopg 3, the same driver used in class. Each page opens a connection with the logged-in user's credentials, runs parameterized SQL (`cursor.execute(sql, params)` with `%s` placeholders) and renders the rows with an HTML template. There is no separate data layer: the SQL of each page is written directly in its Flask function, so it can be read next to the queries of Section 6.3. It is started with `python web_app/app.py` and opened at http://127.0.0.1:5000.
 
 | Page | What it shows / does |
 |---|---|
@@ -652,7 +652,7 @@ The screenshots of the implementation running on each member's laptop, required 
 
 ## 10. Conclusion
 
-This report presented the complete design and implementation of the AUI Club, Event & Facility Management System. The work went from the problem analysis and requirements, through the conceptual model in Chen notation and the logical model in Crow's Foot notation, to an implemented PostgreSQL database with a web interface on top.
+This report presented the complete design and implementation of the AUI Club, Event & Facility Management System. The work went from the problem analysis and requirements, through the conceptual model in Chen notation and the logical model in Crow's Foot notation, to an implemented PostgreSQL database with a web admin panel on top.
 
 The 11 tables cover students, clubs, memberships, officer roles, events, organizing clubs, registrations and attendance, administrators, venues, equipment and facility requests. The normalization study shows step by step, and checks in SQL, that the design is in BCNF. The 4NF example shows why organizing clubs and other multi-valued facts of an event belong in separate tables.
 
@@ -661,12 +661,12 @@ Integrity is enforced in layers:
 - the web interface enforces the rules that compare rows with each other (no double booking of a venue, no more equipment than the stock) inside a locked transaction
 - queries over the data confirm that every business rule holds, except the minimum club size of BR-02, which the sample data and schema do not enforce
 
-The web interface turns the queries into pages a club officer or administrator can use without SQL: searching students, clubs and events, registering students, reviewing requests and checking availability.
+The admin panel turns the queries into pages a club officer or administrator can use without SQL: searching students, clubs and events, registering students, reviewing requests and checking availability.
 
 The most valuable part of the project was seeing how each design decision depended on the real-world rules. Examples include keeping officers as their own table, folding the review into the request, and modeling co-organized events. Natural next steps:
 - enforce the minimum club size and the event organizer rules with triggers
 - let officers submit new requests from the web interface
-- give students their own accounts, so each user only sees and changes their own data
+- add a student-facing portal next to the admin panel, with student accounts, so each student registers for events and only sees their own data
 
 ---
 
