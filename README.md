@@ -36,6 +36,32 @@ The sections below explain how to do each step by hand.
 
 ---
 
+## Web interface
+
+The project's front end is a web application (`web_app/`, Flask + psycopg). After the database is loaded
+(Quick start above, or steps 5 and 6 below):
+
+```bash
+pip install -r web_app/requirements.txt
+python web_app/app.py
+```
+
+Then open **http://127.0.0.1:5000** in your browser and log in with your PostgreSQL user and password
+(the port is found automatically). Pages:
+
+| Page | What you can do |
+|---|---|
+| Dashboard | totals, upcoming events, members per club |
+| Students | search by name or e-mail (start of a word: `aya` finds Aya, not Rayan); see a student's clubs and registrations |
+| Clubs | members, officers and events of each club |
+| Events | search by name and dates; register a student for an event |
+| Requests | approve or reject pending venue/equipment requests (double bookings and too much equipment are refused, BR-18/BR-19) |
+| Availability | free venues and remaining equipment for a chosen time |
+
+Press `Ctrl+C` in the terminal to stop the server.
+
+---
+
 ## Contents
 
 1. [What is in this repository](#1-what-is-in-this-repository)
@@ -68,6 +94,7 @@ The sections below explain how to do each step by hand.
 | `FINAL_REPORT.docx` | Final report (Word). `FINAL_REPORT.md` has the same content |
 | `AUI_Club_Event_Poster.pptx` | Project poster (24 × 36 in). Preview: `docs/poster_preview.png` |
 | `AUI_Club_Event_Facility_Management_Project_Description-1.pdf` | Midterm report (description, business rules, ERDs, data dictionary) |
+| `web_app/` | Web interface (Flask): log in, search, register students, review requests, check availability |
 | `run_all.sh` | One command that sets up and runs everything; asks only for the PostgreSQL user and password |
 | `docs/` | ERD images, screenshots and the logo used by the report and poster |
 

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="tiles">
+  <div class="tile dark"><div class="n">{{ counts.students }}</div>students</div>
+  <div class="tile"><div class="n">{{ counts.clubs }}</div>clubs</div>
+  <div class="tile"><div class="n">{{ counts.events }}</div>events</div>
+  <div class="tile"><div class="n">{{ counts.registrations }}</div>registrations</div>
+  <div class="tile"><div class="n">{{ counts.pending }}</div><a href="{{ url_for('requests_page') }}">pending requests</a></div>
+</div>
+<div class="cols">
+  <div>
+    <h2>Upcoming events</h2>
+    <table>
+      <tr><th>Event</th><th>Date</th><th>Registered</th></tr>
+      {% for e in upcoming %}
+      <tr><td><a href="{{ url_for('event', event_id=e.event_id) }}">{{ e.event_name }}</a></td>
+          <td>{{ e.event_date }}</td><td>{{ e.registered }}</td></tr>
+      {% else %}
+      <tr><td colspan="3">No upcoming events.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div>
+    <h2>Members per club</h2>
+    <table>
+      <tr><th>Club</th><th>Members</th></tr>
+      {% for c in clubs %}
+      <tr><td>{{ c.club_name }}</td>
+          <td><span class="bar" style="width: {{ c.members * 18 }}px"></span> {{ c.members }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

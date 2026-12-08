@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Venue and equipment requests</h1>
+<form class="search" method="get">
+  <label>Status
+    <select name="status">
+      {% for s in ['PENDING', 'APPROVED', 'REJECTED', 'ALL'] %}
+      <option value="{{ s }}" {{ 'selected' if s == status }}>{{ s | capitalize }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button>Show</button>
+</form>
+<table>
+  <tr><th>ID</th><th>Event</th><th>Type</th><th>Resource</th><th>Qty</th><th>From</th><th>To</th><th>Status</th><th>Review</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.request_id }}</td>
+      <td><a href="{{ url_for('event', event_id=r.event_id) }}">{{ r.event_name }}</a></td>
+      <td>{{ r.request_type }}</td><td>{{ r.resource }}</td><td>{{ r.quantity or '' }}</td>
+      <td>{{ r.start_time }}</td><td>{{ r.end_time }}</td>
+      <td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+      <td>
+        {% if r.status == 'PENDING' %}
+        <form class="inline" method="post" action="{{ url_for('review_request', request_id=r.request_id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <select name="admin_id" required>
+            <option value="">administrator</option>
+            {% for a in admins %}<option value="{{ a.admin_id }}">{{ a.admin_name }}</option>{% endfor %}
+          </select>
+          <button name="decision" value="APPROVED">Approve</button>
+          <button name="decision" value="REJECTED" class="reject">Reject</button>
+        </form>
+        {% else %}
+        <span class="muted">{{ r.admin_name or '' }}{{ ', ' ~ r.decision_date if r.decision_date }}</span>
+        {% endif %}
+      </td></tr>
+  {% else %}
+  <tr><td colspan="9">No requests with this status.</td></tr>
+  {% endfor %}
+</table>
+<p class="muted">Approving checks BR-18 (no overlapping approved booking of the same venue) and
+BR-19 (enough equipment left for that time) before saving.</p>
+{% endblock %}
