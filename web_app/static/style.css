@@ -38,3 +38,11 @@ button.reject { background: var(--red); }
 .login { max-width: 380px; margin: 70px auto; background: #fff; border: 1px solid var(--border); padding: 28px; }
 .login form { display: flex; flex-direction: column; gap: 12px; }
 .bar { display: inline-block; height: 12px; background: var(--red); vertical-align: middle; }
+
+/* browser-side helpers (app.js) */
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { text-decoration: underline; }
+th[data-sort="asc"]::after { content: " \25B2"; font-size: 0.75em; }
+th[data-sort="desc"]::after { content: " \25BC"; font-size: 0.75em; }
+.table-filter { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.table-filter input { padding: 6px 10px; border: 1px solid #A8BDA6; border-radius: 4px; min-width: 260px; }

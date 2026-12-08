@@ -17,7 +17,8 @@ It also includes a step-by-step normalization (1NF → 4NF) and a Python search 
 One script sets up and runs the whole project, and asks **only for your PostgreSQL user name and password**:
 
 - **Windows:** double-click **`run_all.bat`** (it starts `run_all.ps1`; works with the PowerShell built into
-  every Windows 10/11, no Git Bash needed). From a terminal: `powershell -ExecutionPolicy Bypass -File .un_all.ps1`
+  every Windows 10/11, no Git Bash needed). From a terminal: `powershell -ExecutionPolicy Bypass -File .
+un_all.ps1`
 - **macOS / Linux** (or Git Bash on Windows): `bash run_all.sh`
 
 What it does, in order:
@@ -59,6 +60,10 @@ Then open **http://127.0.0.1:5000** in your browser and log in with your Postgre
 | Events | search by name and dates; register a student for an event |
 | Requests | approve or reject pending venue/equipment requests (double bookings and too much equipment are refused, BR-18/BR-19) |
 | Availability | free venues and remaining equipment for a chosen time |
+
+Built with Python (Flask + psycopg) on the server, and HTML, CSS and JavaScript in the browser. `web_app/static/app.js`
+adds table sorting (click a column header), a filter box on long tables, date-range checks and a confirmation
+before approving or rejecting a request.
 
 Press `Ctrl+C` in the terminal to stop the server.
 
