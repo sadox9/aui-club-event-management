@@ -558,14 +558,6 @@ As required by the syllabus, the database is integrated with a web interface. Th
 
 The admin panel (`web_app/app.py`) is a Flask application that talks to PostgreSQL through psycopg 3, the same driver used in class. Each page opens a connection with the logged-in user's credentials, runs parameterized SQL (`cursor.execute(sql, params)` with `%s` placeholders) and renders the rows with an HTML template. There is no separate data layer: the SQL of each page is written directly in its Flask function, so it can be read next to the queries of Section 6.3. It is started with `python web_app/app.py` and opened at http://127.0.0.1:5000.
 
-The pages are HTML templates styled with CSS. A small JavaScript file (`web_app/static/app.js`) runs in the browser and adds:
-- sorting of any table by clicking a column header
-- a filter box above long tables that hides the rows not matching what is typed
-- a check that the end of a date or time range comes after its start, before the search is sent
-- a confirmation before a request is approved or rejected
-
-All data access and every business rule stay on the server in Python, so the pages still work if JavaScript is turned off.
-
 | Page | What it shows / does |
 |---|---|
 | Log in | PostgreSQL user and password; the port is found automatically |
