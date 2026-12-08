@@ -397,6 +397,7 @@ The database is called `aui_db`. It is created and filled by the following files
 | `Aui_queries_pg.sql` | the 41 project queries |
 | `Submission2_Normalization/Aui_normalization_pg.sql` | the normalization study of Section 5 |
 | `run_all.sh` | runs everything with one command (Section 7.7) |
+| `run_all.ps1`, `run_all.bat` | the same for Windows, double-click `run_all.bat` (Section 7.7) |
 
 ```
 psql -U postgres -c "CREATE DATABASE aui_db;"
@@ -617,13 +618,13 @@ The availability page takes a start and an end date and time. It shows every ven
 
 `Submission2_Normalization/aui_search.py` is a menu-driven terminal program written in the style of the psycopg examples from class. It offers the same searches as the web interface: students, registrations, club members, club events, events between two dates, registrations of an event, requests by status, free venues and free equipment.
 
-`run_all.sh` sets up and runs the whole project with one command (Git Bash on Windows, Terminal on macOS/Linux). It asks only for the PostgreSQL user and password, then:
+`run_all.sh` (macOS/Linux Terminal or Git Bash) and its Windows version `run_all.ps1` (started by double-clicking `run_all.bat`, using the PowerShell included in every Windows) set up and run the whole project with one command. They ask only for the PostgreSQL user and password, then:
 1. finds the project files and `psql`
 2. finds the port
 3. creates `aui_db`
 4. runs the four SQL scripts, saving their output in `logs/`
 5. shows the row counts
-6. starts the search tool without asking for the login again
+6. starts the search tool without asking for the login again (the Windows version can start the web admin panel instead)
 
 ## 8. Testing
 
@@ -636,6 +637,7 @@ The availability page takes a start and an end date and time. It shows every ven
 | Web interface: real server process tested over HTTP (redirect to login, login, stylesheet) | correct |
 | Command-line tool: 36 automated runs (input cut off at every prompt, repeated bad input, invalid menu choices, every option) plus login, port and lost-connection tests | all passed; no hang |
 | `run_all.sh`: from the project folder, from another folder with psql not on the PATH, and with a wrong password | sets up the database and starts the tool; a wrong password stops before any SQL runs |
+| `run_all.ps1` / `run_all.bat` in Windows PowerShell 5.1 and PowerShell 7: full setup, started from another folder, unknown user, search tool, web admin panel, port 5000 already in use | all correct; clear `ERROR` and `Fix` lines with exit codes |
 
 Tests that change data (registrations and request reviews) were run on a separate test database with the same schema and sample data, so the project database keeps its original content.
 

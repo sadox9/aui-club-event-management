@@ -14,14 +14,11 @@ It also includes a step-by-step normalization (1NF → 4NF) and a Python search 
 
 ## Quick start: one command does everything
 
-`run_all.sh` sets up and runs the whole project, and asks **only for your PostgreSQL user name and password**:
+One script sets up and runs the whole project, and asks **only for your PostgreSQL user name and password**:
 
-```bash
-bash run_all.sh
-```
-
-- **Windows:** run it in **Git Bash** (installed with Git: right-click the project folder → *Open Git Bash here*).
-- **macOS / Linux:** run it in Terminal.
+- **Windows:** double-click **`run_all.bat`** (it starts `run_all.ps1`; works with the PowerShell built into
+  every Windows 10/11, no Git Bash needed). From a terminal: `powershell -ExecutionPolicy Bypass -File .un_all.ps1`
+- **macOS / Linux** (or Git Bash on Windows): `bash run_all.sh`
 
 What it does, in order:
 1. finds the project files (next to the script, or anywhere in your home folder)
@@ -32,6 +29,7 @@ What it does, in order:
 6. runs `Aui_schema_pg.sql`, `Aui_sample_data_pg.sql`, `Aui_queries_pg.sql` and the normalization script, saving their full output in a `logs/` folder
 7. shows how many students, clubs, events, registrations and requests were loaded
 8. installs `psycopg` if needed and starts the Python search tool **without asking for the login again**
+   (the Windows version asks whether to start the search tool or the web admin panel)
 
 If something goes wrong, it stops with `ERROR: …` and a `Fix:` line (e.g. wrong password, PostgreSQL not running).
 The sections below explain how to do each step by hand.
@@ -101,6 +99,7 @@ Press `Ctrl+C` in the terminal to stop the server.
 | `AUI_Club_Event_Facility_Management_Project_Description-1.pdf` | Midterm report (description, business rules, ERDs, data dictionary) |
 | `web_app/` | Admin panel (Flask): log in, search, register students, review requests, check availability |
 | `run_all.sh` | One command that sets up and runs everything; asks only for the PostgreSQL user and password |
+| `run_all.ps1` / `run_all.bat` | Windows version of `run_all.sh` (double-click `run_all.bat`); can also start the admin panel |
 | `docs/` | ERD images, screenshots and the logo used by the report and poster |
 
 The 11 project tables are: `student`, `club`, `membership`, `officer`, `event`, `event_club`,
