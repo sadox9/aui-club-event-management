@@ -8,6 +8,8 @@ It also includes a step-by-step normalization (1NF → 4NF) and a Python search 
 
 **Team:** Rania Jahel, Ibrahim El Moutaouafiq, Saadeddine El Hajjaji, Hanae Dkhir
 
+**Presentation video:** [`AUI_Project_Video.mp4`](AUI_Project_Video.mp4) (about 4 minutes)
+
 ---
 
 ## Quick start: one command does everything
@@ -94,6 +96,7 @@ Press `Ctrl+C` in the terminal to stop the server.
 | `Submission2_Normalization/aui_search.py` | Python program that asks what you want to look for and searches the database |
 | `Submission2_Normalization/requirements.txt` | The Python package the search tool needs (`psycopg`) |
 | `FINAL_REPORT.docx` | Final report (Word). `FINAL_REPORT.md` has the same content |
+| `AUI_Project_Video.mp4` | Project presentation video (about 4 minutes), following the final report |
 | `AUI_Club_Event_Poster.pptx` | Project poster (24 × 36 in). Preview: `docs/poster_preview.png` |
 | `AUI_Club_Event_Facility_Management_Project_Description-1.pdf` | Midterm report (description, business rules, ERDs, data dictionary) |
 | `web_app/` | Admin panel (Flask): log in, search, register students, review requests, check availability |

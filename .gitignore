@@ -20,3 +20,5 @@ logs/
 # personal report draft (not shared)
 Saadeddine El Hajjajifinalproject.docx
 __pycache__/
+
+keys.env
