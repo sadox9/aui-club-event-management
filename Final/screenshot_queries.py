@@ -95,10 +95,17 @@ def main():
     os.system("cls" if WINDOWS else "clear")
     print("-- " + title + "        [" + stamp + "]", flush=True)
     result = subprocess.run(command, input=answers, text=True)
-    time.sleep(0.6)                               # let the window finish drawing
-    (ImageGrab.grab(window=window) if window else ImageGrab.grab()).save(path)
+    shot = "no screenshot"
+    for attempt in range(3):                      # a grab can fail for a moment (screen locked or asleep)
+      time.sleep(0.6)                             # let the window finish drawing
+      try:
+        (ImageGrab.grab(window=window) if window else ImageGrab.grab()).save(path)
+        shot = ""
+        break
+      except OSError:
+        pass
     ok = "OK" if result.returncode == 0 else "ERROR"
-    summary.append("  %-6s %-30s %s" % (ok, os.path.basename(path), title))
+    summary.append("  %-6s %-30s %s %s" % (ok, os.path.basename(path), title, "(" + shot + ")" if shot else ""))
 
   # 1. the queries, run with psql (-e prints the query before its result)
   summary.append("Queries (psql)  ->  queries/")
