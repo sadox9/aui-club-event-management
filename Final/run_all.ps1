@@ -95,14 +95,54 @@ function Find-Python {
 Write-Host "AUI Club, Event & Facility Management System - setup, run and screenshots" -ForegroundColor White
 
 # ---------------------------------------------------------------------------------- project folder
-$Project = $PSScriptRoot
-if (-not $Project) { $Project = Split-Path -Parent $MyInvocation.MyCommand.Path }
-foreach ($f in @("Aui_schema_pg.sql", "Aui_sample_data_pg.sql", "Aui_queries_pg.sql", "Aui_normalization_pg.sql",
-                 "aui_search.py", "screenshot_queries.py", "requirements.txt")) {
-    if (-not (Test-Path -LiteralPath (Join-Path $Project $f))) {
-        Stop-WithError "$f is missing next to run_all.ps1." "unzip the whole Final folder and run run_all.bat from inside it."
+# The folder with all these files. Looked for next to this script, in the current folder, in every
+# parent folder (and its "Final" subfolder), then in Desktop, Downloads, Documents and OneDrive.
+$NEEDED = @("Aui_schema_pg.sql", "Aui_sample_data_pg.sql", "Aui_queries_pg.sql", "Aui_normalization_pg.sql",
+            "aui_search.py", "screenshot_queries.py", "requirements.txt")
+function Test-ProjectFolder($Dir) {
+    if (-not $Dir) { return $false }
+    foreach ($f in $NEEDED) { if (-not (Test-Path -LiteralPath (Join-Path $Dir $f) -PathType Leaf)) { return $false } }
+    return $true
+}
+function Find-Upwards($Start) {
+    $d = Get-Item -LiteralPath $Start -ErrorAction SilentlyContinue
+    while ($d) {
+        if (Test-ProjectFolder $d.FullName) { return $d.FullName }
+        $final = Join-Path $d.FullName "Final"
+        if (Test-ProjectFolder $final) { return $final }
+        $d = $d.Parent
+    }
+    return $null
+}
+$ScriptDir = $PSScriptRoot
+if (-not $ScriptDir) { $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
+$Project = Find-Upwards $ScriptDir
+if (-not $Project) { $Project = Find-Upwards (Get-Location).Path }
+if (-not $Project) {
+    Write-Host "Looking for the project folder (this can take a few seconds)..."
+    $roots = @([Environment]::GetFolderPath("Desktop"), (Join-Path $HOME "Downloads"),
+               [Environment]::GetFolderPath("MyDocuments"), $env:OneDrive, $HOME) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+    $skip = @("AppData", "node_modules", ".git", "Windows", "Program Files", "Program Files (x86)")
+    $found = @(); $level = @($roots | ForEach-Object { Get-Item -LiteralPath $_ })
+    for ($depth = 0; $depth -le 7 -and $level.Count -gt 0; $depth++) {
+        $next = @()
+        foreach ($dir in $level) {
+            if (Test-ProjectFolder $dir.FullName) { $found += $dir }
+            $next += @(Get-ChildItem -LiteralPath $dir.FullName -Directory -ErrorAction SilentlyContinue |
+                       Where-Object { $skip -notcontains $_.Name -and -not $_.Name.StartsWith(".") -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) })
+        }
+        $level = $next
+    }
+    if ($found.Count -gt 0) {
+        $Project = ($found | Sort-Object { (Get-Item -LiteralPath (Join-Path $_.FullName "screenshot_queries.py")).LastWriteTime } -Descending |
+                    Select-Object -First 1).FullName
     }
 }
+if (-not $Project) {
+    Stop-WithError "could not find the project folder (the .sql files, aui_search.py and screenshot_queries.py)." `
+        "extract the whole Final folder (right-click the zip > Extract All...) and run run_all.bat from inside it."
+}
+Write-Ok "project folder: $Project"
 Set-Location -LiteralPath $Project
 
 # ---------------------------------------------------------------------------------- psql

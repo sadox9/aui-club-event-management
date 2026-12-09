@@ -25,11 +25,36 @@ fail() { echo; echo "ERROR: $1"; [ -n "${2:-}" ] && echo "  Fix: $2"; echo; exit
 echo "AUI Club, Event & Facility Management System - setup, run and screenshots"
 
 # ---------------------------------------------------------------------------------- project folder
-cd "$(dirname "${BASH_SOURCE[0]}")" || fail "cannot open the script folder"
-for f in Aui_schema_pg.sql Aui_sample_data_pg.sql Aui_queries_pg.sql Aui_normalization_pg.sql \
-         aui_search.py screenshot_queries.py requirements.txt; do
-  [ -f "$f" ] || fail "$f is missing next to run_all.sh." "unzip the whole Final folder and run run_all.sh from inside it."
-done
+# The folder with all these files. Looked for next to this script, in the current folder, in every
+# parent folder (and its "Final" subfolder), then in Desktop, Downloads, Documents, OneDrive and the home folder.
+NEEDED="Aui_schema_pg.sql Aui_sample_data_pg.sql Aui_queries_pg.sql Aui_normalization_pg.sql aui_search.py screenshot_queries.py requirements.txt"
+is_project() { for f in $NEEDED; do [ -f "$1/$f" ] || return 1; done; return 0; }
+find_upwards() {
+  d="$1"
+  while [ -n "$d" ]; do
+    is_project "$d" && { echo "$d"; return 0; }
+    is_project "$d/Final" && { echo "$d/Final"; return 0; }
+    [ "$d" = "/" ] && break
+    d="$(dirname "$d")"
+  done
+  return 1
+}
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT="$(find_upwards "$SCRIPT_DIR" || find_upwards "$PWD")"
+if [ -z "$PROJECT" ]; then
+  echo "Looking for the project folder (this can take a few seconds)..."
+  while IFS= read -r f; do
+    candidate="$(dirname "$f")"
+    if is_project "$candidate"; then PROJECT="$candidate"; break; fi
+  done < <(find "$HOME"/Desktop "$HOME"/Downloads "$HOME"/Documents "$HOME"/OneDrive*/Desktop "$HOME"/OneDrive*/Documents \
+             "$HOME"/OneDrive* "$HOME" -maxdepth 8 \
+             \( -name AppData -o -name node_modules -o -name .git -o -name Library -o -name '.*' \) -prune \
+             -o -name screenshot_queries.py -print 2>/dev/null)
+fi
+[ -n "$PROJECT" ] || fail "could not find the project folder (the .sql files, aui_search.py and screenshot_queries.py)." \
+  "extract the whole Final folder and run run_all.sh from inside it."
+cd "$PROJECT" || fail "cannot open $PROJECT"
+ok "project folder: $PROJECT"
 
 # ---------------------------------------------------------------------------------- psql
 step "Looking for psql (PostgreSQL)"
