@@ -26,7 +26,7 @@ This final version adds the following to the midterm design:
 - a normalization study, carried out in SQL and checked with lossless-join queries
 - a set of 41 queries
 - a Python front end (psycopg) with a login and nine searches over the database
-- a one-command setup script that rebuilds the database and saves an image of every query and its result
+- a one-command setup script that rebuilds the database and takes a screenshot of every query and its result
 
 ## 2. Requirements Gathering and Analysis
 
@@ -397,8 +397,8 @@ The database is called `aui_db`. All the files are in the `Final` folder:
 | `Aui_queries_pg.sql` | the 41 project queries |
 | `Aui_normalization_pg.sql` | the normalization study of Section 5 |
 | `aui_search.py` | the Python front end (Chapter 7) |
-| `screenshot_queries.py` | saves an image of every query and its result (Section 7.5) |
-| `run_all.bat` + `run_all.ps1` (Windows), `run_all.sh` (macOS / Linux) | drop and recreate `aui_db`, run everything and save the query images (Section 7.5) |
+| `screenshot_queries.py` | takes a screenshot of every query and its result (Section 7.5) |
+| `run_all.bat` + `run_all.ps1` (Windows), `run_all.sh` (macOS / Linux) | drop and recreate `aui_db`, run everything and take the query screenshots (Section 7.5) |
 | `requirements.txt` | the Python packages: psycopg and Pillow |
 
 ```
@@ -632,12 +632,14 @@ Names are matched at the start of a word, case-insensitively, with PostgreSQL's 
 1. find `psql`, even if it is not on the PATH, and the PostgreSQL port
 2. drop the database `aui_db` and create it again, so every run starts clean
 3. run the four SQL scripts with ON_ERROR_STOP, saving their full output in a `logs` folder
-4. run `screenshot_queries.py`, which saves one image per query
+4. run `screenshot_queries.py`, which takes a screenshot of every query and its result
 5. offer to start the Python front end
 
-`screenshot_queries.py` runs each of the 41 queries of `Aui_queries_pg.sql` and saves an image with the query and its result, in the same layout as psql, in a new folder named `screenshots_<computer>_<date>_<time>`. Each image is stamped with the user, the computer name, the operating system and the time, so each team member's set shows that it was produced on their own laptop. A first image, `Q00_database.png`, lists the row count of every table. Any query that fails is shown in red and listed in `summary.txt`.
+![run_all.bat at the end of a run: every query has its screenshot](docs/run_all_windows.png)
 
-![Image produced by screenshot_queries.py for query Q2](docs/query_image_example.png)
+`screenshot_queries.py` produces the screenshots the syllabus asks for. For each of the 41 queries of `Aui_queries_pg.sql` it clears the terminal, runs the query with psql (so the real psql output appears in the window), and takes a screenshot of the terminal window. The screenshots are saved in a new folder named `screenshots_<computer>_<date>_<time>`, as `Q01.png` to `Q41.png`, plus `Q00_database.png` with the number of rows of every table. The first line of every screenshot shows the user, the computer name and the time, so each team member's set shows that it was taken on their own laptop. On Windows the terminal window itself is captured; on macOS and Linux the whole screen is captured, so the terminal should stay in front while it runs. Queries with long results show the end of the result, as on screen.
+
+![Screenshot taken by screenshot_queries.py for query Q2](docs/query_screenshot_Q02.png)
 
 ## 8. Testing
 
@@ -647,7 +649,7 @@ Names are matched at the start of a word, case-insensitively, with PostgreSQL's 
 | Normalization: lossless-join checks (1NF↔3NF, BCNF, 4NF) | all return 0 rows |
 | Business rules BR-06, BR-08, BR-12, BR-15, BR-17, BR-18, BR-19 checked by query on the data | 0 violations each |
 | Python front end: 36 automated runs (input cut off at every prompt, repeated bad input, invalid menu choices, every option, a wrong password, an unknown user) | 36 of 36 passed; no crash, no hang |
-| `run_all.bat` / `run_all.ps1` in Windows PowerShell 5.1 and PowerShell 7, and `run_all.sh` in bash: drop and recreate the database, run the four scripts, save the query images, start the front end; unknown user | all correct; 41 of 41 query images; a wrong login stops with a clear `ERROR` line and exit code |
+| `run_all.bat` / `run_all.ps1` in Windows PowerShell 5.1 and PowerShell 7, and `run_all.sh` in bash: drop and recreate the database, run the four scripts, take the query screenshots, start the front end; unknown user | all correct; 41 of 41 query screenshots; a wrong login stops with a clear `ERROR` line and exit code |
 
 The tests were run on a separate test database with the same schema and sample data, so the project database keeps its original content.
 
@@ -684,4 +686,4 @@ The most valuable part of the project was seeing how each design decision depend
 
 ## Appendix: Screenshots from each member's laptop
 
-As required by the syllabus, each team member runs `run_all.bat` (Windows) or `run_all.sh` (macOS / Linux) on their own laptop. The script rebuilds the database and saves an image of every query and its result in a `screenshots_<computer>_<date>_<time>` folder. Each member adds their images here, together with a screenshot of the Python front end running.
+As required by the syllabus, each team member runs `run_all.bat` (Windows) or `run_all.sh` (macOS / Linux) on their own laptop. The script rebuilds the database and takes a screenshot of every query and its result, saved in a `screenshots_<computer>_<date>_<time>` folder. Each member adds their screenshots here, together with a screenshot of the Python front end running.

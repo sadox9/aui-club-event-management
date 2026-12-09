@@ -69,6 +69,7 @@ if [ -z "$PSQL" ]; then
 fi
 [ -n "$PSQL" ] || fail "psql was not found." "install PostgreSQL (macOS: Postgres.app or 'brew install postgresql'; Linux: your package manager)."
 ok "psql: $PSQL ($("$PSQL" --version 2>/dev/null | head -1))"
+export AUI_PSQL="$PSQL"                  # used by screenshot_queries.py
 
 # ---------------------------------------------------------------------------------- login
 step "Log in to PostgreSQL"
@@ -128,7 +129,7 @@ run_sql Aui_queries_pg.sql       3_queries.log       "41 queries run"
 run_sql Aui_normalization_pg.sql 4_normalization.log "normalization 1NF-4NF run"
 
 # ---------------------------------------------------------------------------------- Python
-step "Saving an image of every query and its result"
+step "Taking a screenshot of every query and its result (keep this window visible)"
 PYTHON=""
 for c in python3 python py; do
   if command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys; sys.exit(sys.version_info[0] != 3)" >/dev/null 2>&1; then

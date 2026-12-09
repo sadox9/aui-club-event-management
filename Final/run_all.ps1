@@ -150,6 +150,7 @@ Write-Step "Looking for psql (PostgreSQL)"
 $PSQL = Find-Psql
 if (-not $PSQL) { Stop-WithError "psql was not found." "install PostgreSQL from https://www.postgresql.org/download/windows/ (keep 'Command Line Tools')." }
 Write-Ok "psql: $PSQL ($((& $PSQL --version 2>$null | Select-Object -First 1)))"
+$env:AUI_PSQL = $PSQL                    # used by screenshot_queries.py
 
 # ---------------------------------------------------------------------------------- login
 Write-Step "Log in to PostgreSQL"
@@ -207,7 +208,7 @@ foreach ($s in $SQL_SCRIPTS) {
 }
 
 # ---------------------------------------------------------------------------------- Python
-Write-Step "Saving an image of every query and its result"
+Write-Step "Taking a screenshot of every query and its result (keep this window visible)"
 $Python = Find-Python
 if (-not $Python) {
     Stop-WithError "Python 3 was not found, so the screenshots were not made (the database is ready)." "install Python from https://www.python.org/downloads/ (tick 'Add python.exe to PATH') and run this again."
