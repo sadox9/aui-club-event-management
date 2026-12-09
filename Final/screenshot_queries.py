@@ -1,14 +1,18 @@
 ####################################################################################
 # CSC 3326                       Database Systems                        Fall 2026 #
 #                                                                                  #
-# AUI Club, Event & Facility Management System - query screenshots                 #
+# AUI Club, Event & Facility Management System - screenshots                       #
 #                                                                                  #
-# For every query of Aui_queries_pg.sql, this program clears the terminal, runs    #
-# the query with psql (so the real psql output appears on screen), and takes a     #
-# screenshot of the terminal window. The screenshots are saved in a new folder:    #
-#     screenshots_<computer>_<date>_<time>/Q01.png ... Q41.png                     #
+# 1. For every query of Aui_queries_pg.sql: clears the terminal, runs the query    #
+#    with psql (the real psql output appears on screen) and takes a screenshot.    #
+# 2. For every option of the Python program aui_search.py: runs it with an example #
+#    answer (the answers appear as if typed) and takes a screenshot.               #
 #                                                                                  #
-# Keep the terminal window visible while it runs (about one second per query).     #
+# Everything is saved in the project, in:                                          #
+#     screenshots/<computer>_<date>_<time>/queries/Q00 ... Q41.png                 #
+#     screenshots/<computer>_<date>_<time>/python_app/option1 ... option9.png      #
+#                                                                                  #
+# Keep the terminal window visible while it runs (about a minute and a half).      #
 # Started by run_all.bat / run_all.sh, which pass the login in PGUSER, PGPASSWORD,  #
 # PGPORT and the psql program in AUI_PSQL. It can also be run alone:               #
 #     python screenshot_queries.py                                                 #
@@ -124,7 +128,29 @@ def read_queries(path):
       sql = []
   return queries
 
+# ---------------------------------------------------------------- Python program options
+# (file name, what the option does, the answers typed into aui_search.py)
+PYTHON_RUNS = [
+  ("option1_find_student",        "Find a student",                    ["1", "aya"]),
+  ("option2_registrations",       "A student's event registrations",   ["2", "youssef"]),
+  ("option3_club_members",        "Members and officers of a club",    ["3", "debate"]),
+  ("option4_club_events",         "Events organized by a club",        ["4", "music"]),
+  ("option5_events_between",      "Events between two dates",          ["5", "2026-10-01", "2026-11-30"]),
+  ("option6_event_registrations", "Who registered for an event",       ["6", "hack"]),
+  ("option7_requests_by_status",  "Requests by status",                ["7", "pending"]),
+  ("option8_free_venues",         "Free venues for a period",          ["8", "2026-12-05 15:00", "2026-12-05 16:00"]),
+  ("option9_free_equipment",      "Free equipment for a period",       ["9", "2026-04-18 20:00", "2026-04-18 21:00"]),
+]
+
 # ---------------------------------------------------------------- main
+def take(hwnd, path):
+  time.sleep(0.6)
+  try:
+    capture(hwnd).save(path)
+    return "saved"
+  except Exception as e:
+    return "no screenshot (" + str(e) + ")"
+
 def main():
   psql = find_psql()
   if not psql:
@@ -138,14 +164,19 @@ def main():
 
   computer = socket.gethostname()
   now = datetime.now()
-  folder = os.path.join(HERE, "screenshots_%s_%s" % (re.sub(r"[^A-Za-z0-9_-]", "_", computer), now.strftime("%Y-%m-%d_%H%M")))
-  os.makedirs(folder, exist_ok=True)
+  run = "%s_%s" % (re.sub(r"[^A-Za-z0-9_-]", "_", computer), now.strftime("%Y-%m-%d_%H%M"))
+  folder = os.path.join(HERE, "screenshots", run)
+  queries_dir, python_dir = os.path.join(folder, "queries"), os.path.join(folder, "python_app")
+  os.makedirs(queries_dir, exist_ok=True); os.makedirs(python_dir, exist_ok=True)
   stamp = "%s@%s  %s  port %s" % (getpass.getuser(), computer, now.strftime("%Y-%m-%d %H:%M"), port)
 
   queries = read_queries(os.path.join(HERE, QUERIES_FILE))
-  print("Taking a screenshot of each of the %d queries. Keep this window visible; it takes about a minute." % len(queries))
+  print("Taking %d query screenshots and %d screenshots of the Python program." % (len(queries) + 1, len(PYTHON_RUNS)))
+  print("Keep this window visible; it takes about a minute and a half.")
   time.sleep(2)
   hwnd = terminal_window()
+
+  # 1. the queries, run with psql
   base = [psql, "-X", "-w", "-d", DB_NAME, "-P", "pager=off"]
   counts = ("SELECT 'student' AS table_name, COUNT(*) AS rows FROM student UNION ALL SELECT 'club', COUNT(*) FROM club "
             "UNION ALL SELECT 'membership', COUNT(*) FROM membership UNION ALL SELECT 'officer', COUNT(*) FROM officer "
@@ -154,30 +185,38 @@ def main():
             "UNION ALL SELECT 'venue', COUNT(*) FROM venue UNION ALL SELECT 'equipment', COUNT(*) FROM equipment "
             "UNION ALL SELECT 'request', COUNT(*) FROM request;")
   jobs = [("Q00. Tables of " + DB_NAME + " and their number of rows", counts, "Q00_database.png")]
-  jobs += [(t, s, "Q%02d.png" % int(re.match(r"Q(\d+)", t).group(1))) for t, s in queries]
-
-  summary, failed = [], 0
+  jobs += [(t, q, "Q%02d.png" % int(re.match(r"Q(\d+)", t).group(1))) for t, q in queries]
+  summary, failed = ["Queries (psql)  ->  queries/"], 0
   for title, sql, name in jobs:
     clear_screen()
     print("-- " + title + "        [" + stamp + "]", flush=True)
     code = subprocess.call(base + ["-e", "-c", sql])
     sys.stdout.flush()
-    time.sleep(0.6)
-    try:
-      capture(hwnd).save(os.path.join(folder, name))
-      shot = "saved"
-    except Exception as e:
-      shot = "no screenshot (" + str(e) + ")"
+    shot = take(hwnd, os.path.join(queries_dir, name))
     failed += code != 0
-    summary.append("%-6s %-16s %s  %s" % ("OK" if code == 0 else "ERROR", name, shot, title))
+    summary.append("  %-6s %-30s %s  %s" % ("OK" if code == 0 else "ERROR", name, shot, title))
+
+  # 2. every option of the Python program, with an example answer
+  summary.append("")
+  summary.append("Python program (aui_search.py)  ->  python_app/")
+  program = os.path.join(HERE, "aui_search.py")
+  for name, what, answers in PYTHON_RUNS:
+    clear_screen()
+    print("-- python aui_search.py : " + what + "        [" + stamp + "]", flush=True)
+    result = subprocess.run([sys.executable, "-u", program], input="\n".join(answers + ["q"]) + "\n", text=True)
+    sys.stdout.flush()
+    shot = take(hwnd, os.path.join(python_dir, name + ".png"))
+    failed += result.returncode != 0
+    summary.append("  %-6s %-30s %s  %s" % ("OK" if result.returncode == 0 else "ERROR", name + ".png", shot, what))
 
   clear_screen()
   with open(os.path.join(folder, "summary.txt"), "w", encoding="utf-8") as f:
-    f.write("Query screenshots for %s\n%s\n\n%s\n" % (DB_NAME, stamp, "\n".join(summary)))
+    f.write("Screenshots for %s\n%s\n\n%s\n" % (DB_NAME, stamp, "\n".join(summary)))
   print("\n".join(summary))
-  print("\nSaved %d screenshots in:\n  %s" % (sum("saved" in s for s in summary), folder))
+  total = sum(1 for line in summary if " saved " in line)
+  print("\nSaved %d screenshots in the project folder:\n  %s" % (total, folder))
   if failed:
-    print("%d query(s) failed; see summary.txt." % failed)
+    print("%d step(s) failed; see summary.txt." % failed)
   sys.exit(1 if failed else 0)
 
 if __name__ == "__main__":

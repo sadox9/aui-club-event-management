@@ -397,7 +397,7 @@ The database is called `aui_db`. All the files are in the `Final` folder:
 | `Aui_queries_pg.sql` | the 41 project queries |
 | `Aui_normalization_pg.sql` | the normalization study of Section 5 |
 | `aui_search.py` | the Python front end (Chapter 7) |
-| `screenshot_queries.py` | takes a screenshot of every query and its result (Section 7.5) |
+| `screenshot_queries.py` | takes a screenshot of every query and of every option of the Python front end (Section 7.5) |
 | `run_all.bat` + `run_all.ps1` (Windows), `run_all.sh` (macOS / Linux) | drop and recreate `aui_db`, run everything and take the query screenshots (Section 7.5) |
 | `requirements.txt` | the Python packages: psycopg and Pillow |
 
@@ -632,12 +632,16 @@ Names are matched at the start of a word, case-insensitively, with PostgreSQL's 
 1. find `psql`, even if it is not on the PATH, and the PostgreSQL port
 2. drop the database `aui_db` and create it again, so every run starts clean
 3. run the four SQL scripts with ON_ERROR_STOP, saving their full output in a `logs` folder
-4. run `screenshot_queries.py`, which takes a screenshot of every query and its result
+4. run `screenshot_queries.py`, which takes a screenshot of every query and of every option of the Python front end
 5. offer to start the Python front end
 
 ![run_all.bat at the end of a run: every query has its screenshot](docs/run_all_windows.png)
 
-`screenshot_queries.py` produces the screenshots the syllabus asks for. For each of the 41 queries of `Aui_queries_pg.sql` it clears the terminal, runs the query with psql (so the real psql output appears in the window), and takes a screenshot of the terminal window. The screenshots are saved in a new folder named `screenshots_<computer>_<date>_<time>`, as `Q01.png` to `Q41.png`, plus `Q00_database.png` with the number of rows of every table. The first line of every screenshot shows the user, the computer name and the time, so each team member's set shows that it was taken on their own laptop. On Windows the terminal window itself is captured; on macOS and Linux the whole screen is captured, so the terminal should stay in front while it runs. Queries with long results show the end of the result, as on screen.
+`screenshot_queries.py` produces the screenshots the syllabus asks for, in two parts:
+1. **Queries:** for each of the 41 queries of `Aui_queries_pg.sql` it clears the terminal, runs the query with psql (so the real psql output appears in the window) and takes a screenshot of the terminal window. A first screenshot shows the number of rows of every table.
+2. **Python front end:** for each of the nine menu options it runs `aui_search.py` with an example answer (for example "debate" for the members of a club). The answers are printed after their prompts, so the screen reads like a typed session, and a screenshot is taken.
+
+The screenshots are saved in the project, in `screenshots/<computer>_<date>_<time>/`, with `Q00_database.png` to `Q41.png` in `queries/` and `option1_find_student.png` to `option9_free_equipment.png` in `python_app/`, plus a `summary.txt`. The first line of every screenshot shows the user, the computer name and the time, so each team member's set shows that it was taken on their own laptop. On Windows the terminal window itself is captured; on macOS and Linux the whole screen is captured, so the terminal should stay in front while it runs. Queries with long results show the end of the result, as on screen.
 
 ![Screenshot taken by screenshot_queries.py for query Q2](docs/query_screenshot_Q02.png)
 
@@ -686,4 +690,4 @@ The most valuable part of the project was seeing how each design decision depend
 
 ## Appendix: Screenshots from each member's laptop
 
-As required by the syllabus, each team member runs `run_all.bat` (Windows) or `run_all.sh` (macOS / Linux) on their own laptop. The script rebuilds the database and takes a screenshot of every query and its result, saved in a `screenshots_<computer>_<date>_<time>` folder. Each member adds their screenshots here, together with a screenshot of the Python front end running.
+As required by the syllabus, each team member runs `run_all.bat` (Windows) or `run_all.sh` (macOS / Linux) on their own laptop. The script rebuilds the database and takes a screenshot of every query and of every option of the Python front end, saved in `screenshots/<computer>_<date>_<time>/` inside the project folder. Each member adds their screenshots here.

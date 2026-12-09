@@ -43,6 +43,15 @@ def print_rows(cur, headers):
   print(len(rows), "row(s)")
 
 
+def ask(prompt):
+  """input(), but when the answers come from a file or another program instead of the
+  keyboard, the answer is printed after the prompt, so the screen reads like a typed session."""
+  answer = input(prompt)
+  if not sys.stdin.isatty():
+    print(answer)
+  return answer
+
+
 def word_regex(text):
   """Build a regular expression for PostgreSQL's ~* (case-insensitive regex match)
   that finds the text at the START of a word:
@@ -64,7 +73,7 @@ def ask_date(prompt, with_time=False):
   or None if the user presses Enter to go back to the menu."""
   formats = ["%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"] if with_time else ["%Y-%m-%d"]
   while True:
-    value = input(prompt).strip()
+    value = ask(prompt).strip()
     if value == "":
       return None                                 # empty input = back to the menu
     for fmt in formats:
@@ -103,7 +112,7 @@ def ask_period(with_time):
 # ----------------------------------------------------------------------------------
 
 def find_student(cur):
-  text = word_regex(input("Student name or email (start of a name is fine): "))
+  text = word_regex(ask("Student name or email (start of a name is fine): "))
   cur.execute("""
       SELECT s.student_id, s.student_name, s.email, c.club_name
         FROM student s
@@ -116,7 +125,7 @@ def find_student(cur):
 
 
 def student_registrations(cur):
-  text = word_regex(input("Student name: "))
+  text = word_regex(ask("Student name: "))
   cur.execute("""
       SELECT s.student_name, e.event_name, e.event_date, r.registration_date,
              CASE WHEN r.attended IS NULL THEN 'not recorded'
@@ -132,7 +141,7 @@ def student_registrations(cur):
 
 
 def club_members(cur):
-  text = word_regex(input("Club name (start of a word is fine): "))
+  text = word_regex(ask("Club name (start of a word is fine): "))
   cur.execute("""
       SELECT c.club_name, s.student_name, m.join_date,
              COALESCE(o.officer_role, 'Member')
@@ -147,7 +156,7 @@ def club_members(cur):
 
 
 def club_events(cur):
-  text = word_regex(input("Club name (start of a word is fine): "))
+  text = word_regex(ask("Club name (start of a word is fine): "))
   cur.execute("""
       SELECT c.club_name, e.event_name, e.event_date
         FROM club c
@@ -175,7 +184,7 @@ def events_between(cur):
 
 
 def event_registrations(cur):
-  text = word_regex(input("Event name (start of a word is fine): "))
+  text = word_regex(ask("Event name (start of a word is fine): "))
   cur.execute("""
       SELECT e.event_name, s.student_name, r.registration_date,
              CASE WHEN r.attended IS NULL THEN 'not recorded'
@@ -191,7 +200,7 @@ def event_registrations(cur):
 
 
 def requests_by_status(cur):
-  status = input("Status (pending, approved or rejected): ").strip().upper()
+  status = ask("Status (pending, approved or rejected): ").strip().upper()
   if status not in ("PENDING", "APPROVED", "REJECTED"):
     print("Please type pending, approved or rejected.")
     return
@@ -326,7 +335,7 @@ print("Log in to PostgreSQL (database " + DB_NAME + " on " + DB_HOST + ")")
 try:
   user = os.environ.get("PGUSER", "").strip()
   if user == "":
-    user = input("PostgreSQL user (press Enter for " + DEFAULT_USER + "): ").strip()
+    user = ask("PostgreSQL user (press Enter for " + DEFAULT_USER + "): ").strip()
   if user == "":
     user = DEFAULT_USER
   password = os.environ.get("PGPASSWORD")
@@ -409,7 +418,7 @@ cur = conn.cursor()
 while True:
   print(MENU)
   try:
-    choice = input("> ").strip().lower()
+    choice = ask("> ").strip().lower()
   except (KeyboardInterrupt, EOFError):
     print()
     break
