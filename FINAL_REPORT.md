@@ -17,7 +17,7 @@ This report documents the whole process:
 - the logical model in Crow's Foot notation and the relational schema with its data dictionary
 - normalization from unnormalized form up to 4NF
 - the SQL implementation with sample data and queries
-- the web interface built on top of the database
+- the Python application built on top of the database
 
 It also records why we made the design decisions we made, not only what we built.
 
@@ -25,8 +25,8 @@ This final version adds the following to the midterm design:
 - the complete implementation of the normalized tables
 - a normalization study, carried out in SQL and checked with lossless-join queries
 - a set of 41 queries
-- a Flask web interface with login, search views, student registration and request review
-- a command-line search tool and a one-command setup script
+- a Python front end (psycopg) with a login and nine searches over the database
+- a one-command setup script that rebuilds the database and saves an image of every query and its result
 
 ## 2. Requirements Gathering and Analysis
 
@@ -97,20 +97,20 @@ Students, officers and administrators are the three user groups identified in th
 #### 2.3.7 Reporting and Application Access
 
 - Provide reports such as members per club, attendance per event, pending requests and administrator workload.
-- Provide a web admin panel, protected by a login, through which administrators and club officers search the data, register students and review requests without writing SQL.
+- Provide a Python application, protected by a PostgreSQL login, through which administrators and club officers search students, clubs, events, requests and free resources without writing SQL.
 
 ### 2.4 Non-Functional Requirements
 
 - **Data consistency:** each fact is stored once (normalized tables), and keys, foreign keys and CHECK constraints reject invalid data.
-- **Reliability:** approving a request runs in a single transaction, so two approvals cannot allocate the same venue or equipment.
-- **Security:** every page of the web interface requires a PostgreSQL login. The login is kept on the server, forms carry an anti-forgery token, and every value typed by a user is passed to PostgreSQL as a query parameter, never pasted into SQL text.
+- **Reliability:** every script runs with ON_ERROR_STOP, so a failed step stops at once instead of leaving a half-built database, and the setup script always starts from a freshly created database.
+- **Security:** the application requires a PostgreSQL login (the password is typed hidden), and every value typed by a user is passed to PostgreSQL as a query parameter, never pasted into SQL text.
 - **Usability:** searches are case-insensitive and match the start of a word. Errors are explained in plain language with a suggested fix.
 - **Maintainability:** the schema follows the ERD one-to-one, scripts can be re-run safely, and the whole project is set up with one command.
 - **Portability:** everything runs on PostgreSQL 16+ and Python 3.10+ on Windows, macOS or Linux, and the PostgreSQL port is detected automatically.
 
 ### 2.5 Business Rules and Constraints
 
-The business rules were defined in the midterm report. The table summarizes each rule and how the implementation enforces it. "Constraint" means the database itself rejects violating data. "Application" means the web interface checks the rule in a transaction before writing. "Verified" means a query over the loaded data returned no violations.
+The business rules were defined in the midterm report. The table summarizes each rule and how the implementation enforces it. "Constraint" means the database itself rejects violating data. "Verified" means a query over the loaded data returned no violations.
 
 | Rule | Description | Enforcement |
 |---|---|---|
@@ -127,11 +127,11 @@ The business rules were defined in the midterm report. The table summarizes each
 | BR-12 | A request concerns a venue or an equipment type, never both | Constraint: CHECK (venue_id IS NULL OR equipment_id IS NULL). Type and resource match: verified, 0 violations |
 | BR-13 | A request period starts before it ends | Constraint: CHECK (end_time > start_time) |
 | BR-14 | An equipment quantity is a positive integer | Constraint: CHECK (quantity > 0) |
-| BR-15 | A request has at most one review (administrator, decision and date together) | Application: a reviewed request cannot be reviewed again. Verified: 0 partial reviews |
+| BR-15 | A request has at most one review (administrator, decision and date together) | Verified: 0 partial reviews (administrator, decision and date are either all empty or all filled) |
 | BR-16 | A decision is Approved or Rejected | Constraint: CHECK (decision IN ('APPROVED','REJECTED')) |
-| BR-17 | A decision date does not precede the request date | Application: decision_date is set to the current date. Verified: 0 violations |
-| BR-18 | Two approved bookings of the same venue must not overlap | Application: checked in the approval transaction. Verified: 0 overlaps |
-| BR-19 | Approved overlapping equipment requests must not exceed the stock | Application: checked in the approval transaction. Verified: 0 over-allocations |
+| BR-17 | A decision date does not precede the request date | Verified: 0 decisions dated before their request |
+| BR-18 | Two approved bookings of the same venue must not overlap | Verified by query (Section 6.4): 0 overlaps |
+| BR-19 | Approved overlapping equipment requests must not exceed the stock | Verified by query (Section 6.4): 0 over-allocations |
 | BR-20 | Equipment requests include a borrowing period | Constraint: start_time and end_time NOT NULL for every request |
 | BR-21 | Venue capacity is a positive integer | Constraint: CHECK (capacity > 0) |
 
@@ -323,7 +323,7 @@ Table-level CHECK on REQUEST: `venue_id IS NULL OR equipment_id IS NULL` (never 
 
 **Surrogate keys.** Integer identity keys keep foreign keys short and stable when names change. Natural candidate keys (email, club_name, venue_name, equipment_name) are still protected with UNIQUE constraints.
 
-**Rules enforced in the application.** Venue double booking (BR-18) and equipment over-allocation (BR-19) depend on other rows of the same table, so a CHECK constraint cannot express them. The web interface checks them inside the approval transaction, after locking the request row (Section 6.4).
+**Rules checked by query.** Venue double booking (BR-18) and equipment over-allocation (BR-19) depend on other rows of the same table, so a CHECK constraint cannot express them. Enforcing them automatically would need a trigger, written in PL/pgSQL, which is outside the course material. Instead, verification queries check them over the data (Section 6.4).
 
 ## 5. Normalization
 
@@ -388,23 +388,25 @@ A table holding two independent multi-valued facts about the same key, (event_id
 
 ### 6.1 Database Creation
 
-The database is called `aui_db`. It is created and filled by the following files:
+The database is called `aui_db`. All the files are in the `Final` folder:
 
 | File | Purpose |
 |---|---|
 | `Aui_schema_pg.sql` | drops and creates the 11 tables with all keys and constraints, and inserts a small starter data set |
 | `Aui_sample_data_pg.sql` | empties the tables and loads the full sample data |
 | `Aui_queries_pg.sql` | the 41 project queries |
-| `Submission2_Normalization/Aui_normalization_pg.sql` | the normalization study of Section 5 |
-| `run_all.sh` | runs everything with one command (Section 7.7) |
-| `run_all.ps1`, `run_all.bat` | the same for Windows, double-click `run_all.bat` (Section 7.7) |
+| `Aui_normalization_pg.sql` | the normalization study of Section 5 |
+| `aui_search.py` | the Python front end (Chapter 7) |
+| `screenshot_queries.py` | saves an image of every query and its result (Section 7.5) |
+| `run_all.bat` + `run_all.ps1` (Windows), `run_all.sh` (macOS / Linux) | drop and recreate `aui_db`, run everything and save the query images (Section 7.5) |
+| `requirements.txt` | the Python packages: psycopg and Pillow |
 
 ```
 psql -U postgres -c "CREATE DATABASE aui_db;"
 psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_schema_pg.sql
 psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_sample_data_pg.sql
 psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_queries_pg.sql
-psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Submission2_Normalization/Aui_normalization_pg.sql
+psql -U postgres -d aui_db -v ON_ERROR_STOP=1 -a -f Aui_normalization_pg.sql
 ```
 
 All scripts can be re-run: the schema script drops the tables first, and the sample data script empties them before inserting.
@@ -539,92 +541,103 @@ Other queries include:
 - pairs of students in the same club using a self join (60 pairs)
 - requests and venues with a full outer join (27 rows, of which 11 equipment requests have no venue)
 
-### 6.4 Enforcing the Rules a Constraint Cannot Express
+### 6.4 Checking the Rules a Constraint Cannot Express
 
-BR-18 (no overlapping approved venue bookings) and BR-19 (approved equipment must not exceed the stock) compare a request with other rows of the same table, so they cannot be written as CHECK constraints. The web interface enforces them when an administrator approves a request, inside one transaction:
+BR-18 (no overlapping approved venue bookings) and BR-19 (approved equipment must not exceed the stock) compare a request with other rows of the same table, so they cannot be written as CHECK constraints. They are checked with queries that look for violations; on our data both return 0 rows.
 
-1. **Lock the request** with `SELECT … FROM request WHERE request_id = %s FOR UPDATE`, so two administrators cannot review it at the same time, and check that it is still pending (BR-15).
-2. **Venue requests:** look for another approved request for the same venue whose period overlaps (`start_time < new end` and `end_time > new start`). If one exists, roll back and report which event holds the venue.
-3. **Equipment requests:** compute the stock minus the quantities of approved requests that overlap the period. If the requested quantity is larger, roll back and report how many units are free.
-4. **Otherwise,** set decision, admin_id and decision_date (the current date, so BR-17 holds) and commit.
+Two periods overlap when one starts before the other ends and ends after the other starts. BR-18 pairs every two approved requests for the same venue and keeps the pairs that overlap:
 
-Approving a second booking of the Main Auditorium during the Inter-University Debate is refused with the message "the venue is already booked for Inter-University Debate at that time (BR-18)". Asking for 15 microphones while 8 of the 20 are already approved for the Spring Concert is refused with "only 12 unit(s) are free" (BR-19).
+```
+SELECT a.request_id AS first, b.request_id AS second, a.venue_id
+FROM request a JOIN request b
+  ON a.venue_id = b.venue_id AND a.request_id < b.request_id
+WHERE a.decision = 'APPROVED' AND b.decision = 'APPROVED'
+  AND a.start_time < b.end_time AND a.end_time > b.start_time;
+```
+
+BR-19 adds up, for each approved equipment request, the quantities of all approved requests for the same equipment that overlap it, and keeps the cases above the stock:
+
+```
+SELECT r.request_id, q.equipment_name, q.total_quantity,
+       SUM(o.quantity) AS approved_at_that_time
+FROM request r
+JOIN equipment q ON q.equipment_id = r.equipment_id
+JOIN request o   ON o.equipment_id = r.equipment_id AND o.decision = 'APPROVED'
+                AND o.start_time < r.end_time AND o.end_time > r.start_time
+WHERE r.decision = 'APPROVED'
+GROUP BY r.request_id, q.equipment_name, q.total_quantity
+HAVING SUM(o.quantity) > q.total_quantity;
+```
+
+The same overlap condition is used by the application to show which venues and how much equipment are free for a chosen period (Section 7.3). BR-15 (a review is all or nothing) and BR-17 (no decision before its request) are checked the same way, and also return no violations.
 
 ## 7. Application Interface
 
-As required by the syllabus, the database is integrated with a web interface. The interface is an admin panel: it is used by the people who manage the system (university administrators and club officers), not by students as a public portal. This matches where the work of the system happens: administrators review facility requests, officers manage registrations and attendance, and both need searches over the whole database. A command-line search tool and a setup script complete the application.
+As required by the syllabus, the database is integrated with a user interface. Our front end is a Python program, `aui_search.py`, written with psycopg 3, the PostgreSQL driver used in class. It is meant for the people who run the system, administrators and club officers, and lets them search the whole database without writing SQL.
 
 ### 7.1 Architecture and Database Access
 
-The admin panel (`web_app/app.py`) is a Flask application that talks to PostgreSQL through psycopg 3, the same driver used in class. Each page opens a connection with the logged-in user's credentials, runs parameterized SQL (`cursor.execute(sql, params)` with `%s` placeholders) and renders the rows with an HTML template. There is no separate data layer: the SQL of each page is written directly in its Flask function, so it can be read next to the queries of Section 6.3. It is started with `python web_app/app.py` and opened at http://127.0.0.1:5000.
+The program follows the structure of the psycopg examples from class:
+1. it opens one connection to `aui_db` with `psycopg.connect(...)`
+2. each menu option is one Python function that asks for its input and runs one SQL query with `cursor.execute(sql, params)`
+3. the rows are printed as an aligned table, followed by the number of rows
 
-| Page | What it shows / does |
-|---|---|
-| Log in | PostgreSQL user and password; the port is found automatically |
-| Dashboard | counts of students, clubs, events, registrations and pending requests; upcoming events; members per club |
-| Students | search by name or e-mail; each student's clubs, roles and registrations |
-| Clubs | members, officers and events of each club |
-| Events | search by name and date range with registrations and attendance; registering a student |
-| Requests | requests by status; approving or rejecting with the BR-18 / BR-19 checks |
-| Availability | free venues and remaining equipment for a chosen period |
+The SQL of each option is written directly in its function, so it can be read next to the queries of Section 6.3. Every value typed by the user is passed as a `%s` parameter, never pasted into the SQL text, so input such as `' OR 1=1 --` is treated as plain text.
 
 ### 7.2 Logging In and Finding the Database
 
-The login page asks for a PostgreSQL user and password. The application tries ports 5432 to 5440 in order and uses the first PostgreSQL server that accepts the login and has the `aui_db` database. This handles computers where PostgreSQL is not on the default port, or where two PostgreSQL versions are installed with different passwords.
+When it starts, the program asks for the PostgreSQL user (Enter means `postgres`) and the password, which is hidden while it is typed. It then tries the ports 5432 to 5440 and uses the first PostgreSQL server that accepts the login. This handles computers where PostgreSQL is not on the default port, or where two PostgreSQL versions are installed.
 
-The credentials are kept on the server. The browser's session cookie only holds a random token, and logging out deletes the entry. If the login fails, the page says whether the password is wrong, the database is missing, or no PostgreSQL server is running.
+If the connection fails, the program stops with a clear message, a suggested fix and an exit code:
 
-![Login page](docs/web_login.png)
+| Exit code | Meaning | Suggested fix |
+|---|---|---|
+| 1 | wrong user name or password | type the password chosen when installing PostgreSQL |
+| 2 | the database aui_db does not exist | run the setup script first |
+| 3 | no PostgreSQL server is running | start the PostgreSQL service |
+| 4 | any other connection problem | the message shows the details |
 
-### 7.3 Dashboard and Search Views
+### 7.3 The Nine Searches
 
-The dashboard summarizes the database: 30 students, 9 clubs, 15 events, 63 registrations and the number of pending requests. It also lists upcoming events with their number of registrations, and shows members per club as a bar chart.
+| Option | What it shows |
+|---|---|
+| 1 | find a student by name or e-mail |
+| 2 | a student's event registrations, with attendance |
+| 3 | the members and officers of a club |
+| 4 | the events organized by a club |
+| 5 | events between two dates, with registrations |
+| 6 | who registered for an event |
+| 7 | venue and equipment requests by status (pending, approved, rejected) |
+| 8 | which venues are free for a given period |
+| 9 | how much of each equipment type is free for a given period |
 
-![Dashboard](docs/web_dashboard.png)
+Names are matched at the start of a word, case-insensitively, with PostgreSQL's regular expression operator `~*` and the word-start marker `\m`. Typing "aya" finds Aya but not Rayan. Options 8 and 9 use the overlap condition of Section 6.4: on 5 December 2026 from 15:00 to 16:00, the Main Auditorium is not listed as free because it is booked for the Inter-University Debate.
 
-Searches use a PostgreSQL regular expression that matches the start of a word (`~*` with `\m`). So "aya" finds Aya Benjelloun but not Rayan Kettani, and "benj" finds her by last name. The typed text is escaped first, so characters such as `(`, `*` or `%` are searched literally and cannot change the query.
+![The Python front end: members and officers of the Debate Club (option 3)](docs/search_club_members.png)
 
-![Student search for "aya"](docs/web_students.png)
+![The Python front end: equipment free during the Spring Concert (option 9)](docs/search_free_equipment.png)
 
-Each club page lists members with their roles (officers first) and the events the club organizes.
+### 7.4 Input Handling and Errors
 
-![Club page: Debate Club](docs/web_club.png)
+- **Dates:** a date in the wrong format is refused with an example of the right one; pressing Enter goes back to the menu.
+- **Periods:** an end before the start is refused.
+- **Menu:** any choice other than 1 to 9 or q asks again.
+- **End of input:** if the input stops (for example Ctrl+Z or a closed pipe), the program ends cleanly instead of looping.
+- **Lost connection:** if PostgreSQL stops while the program runs, it says so and ends instead of crashing.
+- **Missing tables:** if the tables are not loaded, it says which script to run.
 
-### 7.4 Registering Students and Reviewing Requests
+### 7.5 Setup Script and Query Screenshots
 
-An event page shows the organizing clubs, the creating officer, the registered students with their attendance, and the event's venue and equipment requests. A student is registered by choosing them in a list that only contains students not yet registered. If the same student is submitted twice, the primary key rejects the second insert and the page explains that the student is already registered (BR-10).
+`run_all.bat` (Windows, double-click; it starts `run_all.ps1` with the PowerShell included in every Windows) and `run_all.sh` (macOS and Linux) set up the whole project with one command. They ask only for the PostgreSQL user and password, then:
+1. find `psql`, even if it is not on the PATH, and the PostgreSQL port
+2. drop the database `aui_db` and create it again, so every run starts clean
+3. run the four SQL scripts with ON_ERROR_STOP, saving their full output in a `logs` folder
+4. run `screenshot_queries.py`, which saves one image per query
+5. offer to start the Python front end
 
-![Event page with registration form](docs/web_event.png)
+`screenshot_queries.py` runs each of the 41 queries of `Aui_queries_pg.sql` and saves an image with the query and its result, in the same layout as psql, in a new folder named `screenshots_<computer>_<date>_<time>`. Each image is stamped with the user, the computer name, the operating system and the time, so each team member's set shows that it was produced on their own laptop. A first image, `Q00_database.png`, lists the row count of every table. Any query that fails is shown in red and listed in `summary.txt`.
 
-The requests page lists requests by status. For a pending request, the administrator chooses their name and clicks Approve or Reject. Approval runs the transaction of Section 6.4, so a clashing booking is refused with an explanation and nothing is changed.
-
-![Requests page refusing an overlapping booking (BR-18)](docs/web_requests_br18.png)
-
-### 7.5 Availability View
-
-The availability page takes a start and an end date and time. It shows every venue as free or booked (with the event that holds it), and every equipment type with its stock and the units still available. Only approved requests count, following BR-18 and BR-19.
-
-![Availability on 5 December 2026, 15:00-16:00](docs/web_availability.png)
-
-### 7.6 Security and Error Handling
-
-- **Login required:** every page except the login page redirects to the login when there is no valid session.
-- **Anti-forgery token:** every form that changes data (registering, reviewing, logging out) carries a token, and requests without it are rejected.
-- **No SQL injection:** all user input is passed as query parameters, so typing `' OR 1=1 --` in a search simply finds nothing.
-- **No HTML injection:** templates escape every value, so typed HTML is displayed as text.
-- **Clear errors:** wrong dates, reversed periods, unknown students, events or requests, and a database that stops during use all produce a message rather than an error page with a stack trace.
-
-### 7.7 Command-Line Search Tool and Setup Script
-
-`Submission2_Normalization/aui_search.py` is a menu-driven terminal program written in the style of the psycopg examples from class. It offers the same searches as the web interface: students, registrations, club members, club events, events between two dates, registrations of an event, requests by status, free venues and free equipment.
-
-`run_all.sh` (macOS/Linux Terminal or Git Bash) and its Windows version `run_all.ps1` (started by double-clicking `run_all.bat`, using the PowerShell included in every Windows) set up and run the whole project with one command. They ask only for the PostgreSQL user and password, then:
-1. finds the project files and `psql`
-2. finds the port
-3. creates `aui_db`
-4. runs the four SQL scripts, saving their output in `logs/`
-5. shows the row counts
-6. starts the search tool without asking for the login again (the Windows version can start the web admin panel instead)
+![Image produced by screenshot_queries.py for query Q2](docs/query_image_example.png)
 
 ## 8. Testing
 
@@ -633,13 +646,10 @@ The availability page takes a start and an end date and time. It shows every ven
 | Schema, sample data, queries and normalization scripts run with `ON_ERROR_STOP=1` on a new database | no errors; 232 rows loaded |
 | Normalization: lossless-join checks (1NF↔3NF, BCNF, 4NF) | all return 0 rows |
 | Business rules BR-06, BR-08, BR-12, BR-15, BR-17, BR-18, BR-19 checked by query on the data | 0 violations each |
-| Web interface: automated audit of 66 checks (login and logout, every page, searches with special characters, HTML and SQL injection attempts, registration including duplicates, approve and reject, BR-18 and BR-19 refusals, unknown IDs, database stopped during use) | 66 of 66 passed |
-| Web interface: real server process tested over HTTP (redirect to login, login, stylesheet) | correct |
-| Command-line tool: 36 automated runs (input cut off at every prompt, repeated bad input, invalid menu choices, every option) plus login, port and lost-connection tests | all passed; no hang |
-| `run_all.sh`: from the project folder, from another folder with psql not on the PATH, and with a wrong password | sets up the database and starts the tool; a wrong password stops before any SQL runs |
-| `run_all.ps1` / `run_all.bat` in Windows PowerShell 5.1 and PowerShell 7: full setup, started from another folder, unknown user, search tool, web admin panel, port 5000 already in use | all correct; clear `ERROR` and `Fix` lines with exit codes |
+| Python front end: 36 automated runs (input cut off at every prompt, repeated bad input, invalid menu choices, every option, a wrong password, an unknown user) | 36 of 36 passed; no crash, no hang |
+| `run_all.bat` / `run_all.ps1` in Windows PowerShell 5.1 and PowerShell 7, and `run_all.sh` in bash: drop and recreate the database, run the four scripts, save the query images, start the front end; unknown user | all correct; 41 of 41 query images; a wrong login stops with a clear `ERROR` line and exit code |
 
-Tests that change data (registrations and request reviews) were run on a separate test database with the same schema and sample data, so the project database keeps its original content.
+The tests were run on a separate test database with the same schema and sample data, so the project database keeps its original content.
 
 ## 9. Team and Task Distribution
 
@@ -647,31 +657,31 @@ Tests that change data (registrations and request reviews) were run on a separat
 |---|---|
 | Rania Jahel | Requirements, initial ERD, documentation |
 | Ibrahim El Moutaouafiq | Project description |
-| Saadeddine El Hajjaji | Detailed logical ERD, normalization, web interface and Python tools |
+| Saadeddine El Hajjaji | Detailed logical ERD, normalization, Python front end and setup scripts |
 | Hanae Dkhir | Relational schema and data dictionary |
 
 The screenshots of the implementation running on each member's laptop, required by the syllabus, are included in the appendix.
 
 ## 10. Conclusion
 
-This report presented the complete design and implementation of the AUI Club, Event & Facility Management System. The work went from the problem analysis and requirements, through the conceptual model in Chen notation and the logical model in Crow's Foot notation, to an implemented PostgreSQL database with a web admin panel on top.
+This report presented the complete design and implementation of the AUI Club, Event & Facility Management System. The work went from the problem analysis and requirements, through the conceptual model in Chen notation and the logical model in Crow's Foot notation, to an implemented PostgreSQL database with a Python application on top.
 
 The 11 tables cover students, clubs, memberships, officer roles, events, organizing clubs, registrations and attendance, administrators, venues, equipment and facility requests. The normalization study shows step by step, and checks in SQL, that the design is in BCNF. The 4NF example shows why organizing clubs and other multi-valued facts of an event belong in separate tables.
 
 Integrity is enforced in layers:
 - primary keys, foreign keys and CHECK constraints reject invalid data in the database itself
-- the web interface enforces the rules that compare rows with each other (no double booking of a venue, no more equipment than the stock) inside a locked transaction
+- verification queries check the rules that compare rows with each other (no double booking of a venue, no more equipment than the stock)
 - queries over the data confirm that every business rule holds, except the minimum club size of BR-02, which the sample data and schema do not enforce
 
-The admin panel turns the queries into pages a club officer or administrator can use without SQL: searching students, clubs and events, registering students, reviewing requests and checking availability.
+The Python front end turns the queries into searches a club officer or administrator can use without SQL: students, clubs, events, registrations, requests and free venues and equipment.
 
 The most valuable part of the project was seeing how each design decision depended on the real-world rules. Examples include keeping officers as their own table, folding the review into the request, and modeling co-organized events. Natural next steps:
-- enforce the minimum club size and the event organizer rules with triggers
-- let officers submit new requests from the web interface
-- add a student-facing portal next to the admin panel, with student accounts, so each student registers for events and only sees their own data
+- enforce the minimum club size, the event organizer rules and the double booking rules with triggers
+- let officers submit requests and administrators approve them from the application
+- add a graphical or web interface for students, with their own accounts
 
 ---
 
 ## Appendix: Screenshots from each member's laptop
 
-Each team member adds here screenshots of the scripts and the web interface running on their own laptop, as required by the syllabus.
+As required by the syllabus, each team member runs `run_all.bat` (Windows) or `run_all.sh` (macOS / Linux) on their own laptop. The script rebuilds the database and saves an image of every query and its result in a `screenshots_<computer>_<date>_<time>` folder. Each member adds their images here, together with a screenshot of the Python front end running.
