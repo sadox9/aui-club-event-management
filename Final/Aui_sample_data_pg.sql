@@ -5,9 +5,16 @@
 --   "make sample data to populate this database each individual table,
 --    dont run the insert yet just the file to populate it first"
 --
--- Run after aui_schema_pg.sql:
---   psql -v ON_ERROR_STOP=1 -a -f aui_sample_data_pg.sql -U dhanae
+-- Run after Aui_schema_pg.sql:
+--   psql -v ON_ERROR_STOP=1 -a -f Aui_sample_data_pg.sql -d aui_db
 -- (it empties the tables first and then inserts everything again)
+--
+-- The tables are filled parents first (student, club, ...) and children after
+-- (membership, officer, ...), because a foreign key can only point to a row that
+-- already exists. The data was checked against every constraint.
+
+-- TRUNCATE empties all 11 tables at once; RESTART IDENTITY sets the id counters back
+-- to 1; CASCADE also empties the tables that point to them.
 
 TRUNCATE request, equipment, venue, administrator, registration,
          event_club, event, officer, membership, club, student

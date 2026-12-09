@@ -6,10 +6,16 @@
 # Usage: python aui_search.py                                                      #
 ####################################################################################
 
+# psycopg: talks to PostgreSQL (the driver used in class)
+# sys: exit codes and stdin      os: environment variables (login from run_all)
+# re: regular expressions        socket: checks if a port is open
 import psycopg, sys, os, re, socket
+# getpass: reads the password without showing it
 from getpass import getpass
+# datetime: turns the typed text '2026-12-05 14:00' into a date and time
 from datetime import datetime
 
+# settings
 DB_NAME = "aui_db"
 DB_HOST = "localhost"
 DEFAULT_USER = "postgres"
@@ -31,13 +37,16 @@ def ask(prompt):
 
 def print_rows(cur, headers):
   """Print the rows of the last query as a table with the given column titles."""
+  # fetchall() returns the rows of the last query as a list of tuples
   rows = cur.fetchall()
   if not rows:
     print("No results found!")
     return
+  # turn every value into text (NULL becomes an empty cell)
   rows = [["" if v is None else str(v) for v in row] for row in rows]
   # each column is as wide as its longest value
   widths = [max([len(headers[i])] + [len(row[i]) for row in rows]) for i in range(len(headers))]
+  # header line, a line of dashes, then one line per row (ljust pads with spaces)
   print(" | ".join(headers[i].ljust(widths[i]) for i in range(len(headers))))
   print("-+-".join("-" * w for w in widths))
   for row in rows:
@@ -59,6 +68,7 @@ def word_regex(text):
 
 def ask_date(prompt, with_time):
   """Ask until a valid date (and time) is typed. Enter alone = back to the menu (None)."""
+  # the formats accepted, for example 2026-12-05 14:00 or 2026-12-05
   formats = ["%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"] if with_time else ["%Y-%m-%d"]
   while True:
     value = ask(prompt).strip()
@@ -66,6 +76,7 @@ def ask_date(prompt, with_time):
       return None
     for fmt in formats:
       try:
+        # strptime raises ValueError if the text does not match the format
         return datetime.strptime(value, fmt)
       except ValueError:
         pass
@@ -184,6 +195,7 @@ def event_registrations(cur):
 
 
 def requests_by_status(cur):
+  # a pending request has decision NULL, so it is handled separately in the WHERE clause
   status = ask("Status (pending, approved or rejected): ").strip().upper()
   if status not in ("PENDING", "APPROVED", "REJECTED"):
     print("Please type pending, approved or rejected.")
@@ -241,6 +253,7 @@ def free_equipment(cur):
   print_rows(cur, ["Equipment", "In stock", "Available"])
 
 
+# the text of the menu, printed before every choice
 MENU = """
 What do you want to look for?
   1) Find a student (by name or email)
@@ -254,6 +267,7 @@ What do you want to look for?
   9) How much equipment is free at a given time?
   q) Quit"""
 
+# the menu: the key typed -> the function that runs the search
 OPTIONS = {"1": find_student, "2": student_registrations, "3": club_members,
            "4": club_events, "5": events_between, "6": event_registrations,
            "7": requests_by_status, "8": free_venues, "9": free_equipment}
@@ -280,6 +294,7 @@ def stop(code, reason, fix, details=""):
 def port_is_open(port):
   """True if a program (a PostgreSQL server) is listening on this port."""
   try:
+    # try to open a network connection to the port; if nothing listens, OSError is raised
     socket.create_connection((DB_HOST, port), timeout=0.2).close()
     return True
   except OSError:
@@ -289,9 +304,11 @@ def port_is_open(port):
 # 1. log in. run_all.bat / run_all.sh pass their login in PGUSER and PGPASSWORD.
 print("Log in to PostgreSQL (database " + DB_NAME + " on " + DB_HOST + ")")
 try:
+  # the user name: from run_all if given, otherwise asked (Enter = postgres)
   user = os.environ.get("PGUSER", "").strip()
   if user == "":
     user = ask("PostgreSQL user (press Enter for " + DEFAULT_USER + "): ").strip() or DEFAULT_USER
+  # the password: from run_all if given, otherwise asked hidden with getpass
   password = os.environ.get("PGPASSWORD")
   if password is not None:
     print("Using the login given by run_all.sh (user " + user + ").")
@@ -301,6 +318,7 @@ try:
     # some terminals (Git Bash, IDE windows) cannot hide what is typed
     print("(This terminal cannot hide the password, so it will be visible.)")
     password = input("Password for " + user + ": ")
+# Ctrl+C, or the input ended before the login was typed
 except (KeyboardInterrupt, EOFError):
   print()
   print("Cancelled.")
@@ -314,17 +332,22 @@ if os.environ.get("PGPORT", "").isdigit():          # run_all already found it: 
 print("Looking for PostgreSQL on ports 5432-5440...", flush=True)
 conn = None
 errors = []                                         # (port, error message) of each failed port
+# try each port in turn and keep the first one where the login works
 for port in PORTS:
+  # skip ports where no PostgreSQL is running (much faster than a failed login)
   if not port_is_open(port):
     continue
   try:
+    # autocommit: every query is final at once (we only read), so one failed query does not block the next
     conn = psycopg.connect(host=DB_HOST, port=port, dbname=DB_NAME, user=user, password=password,
                            autocommit=True, connect_timeout=5)
     break
+  # keep the useful last line of the error, without the 'FATAL:' prefix
   except Exception as e:
     message = str(e).strip().splitlines()[-1] if str(e).strip() else "no details"
     errors.append((port, message.split("FATAL:")[-1].strip()))
 
+# no port worked: explain why, with the right exit code
 if conn is None:
   details = "; ".join("port " + str(p) + ": " + m for p, m in errors)
   everything = details.lower()
@@ -349,13 +372,16 @@ print("Connected to database " + DB_NAME + " (PostgreSQL found on port " + str(p
 # ----------------------------------------------------------------------------------
 # the menu
 # ----------------------------------------------------------------------------------
+# a cursor runs the queries and holds their results
 cur = conn.cursor()
 while True:
+  # show the menu, read a choice, run the matching search, repeat until q
   print(MENU)
   try:
     choice = ask("> ").strip().lower()
     if choice == "q":
       break
+    # call the function of the chosen option, giving it the cursor
     if choice in OPTIONS:
       OPTIONS[choice](cur)
     else:
@@ -363,15 +389,19 @@ while True:
   except (KeyboardInterrupt, EOFError):           # Ctrl+C, or the input ended
     print()
     break
+  # the tables were never created
   except psycopg.errors.UndefinedTable as err:
     print("Table not found:", str(err).splitlines()[0])
     print("Run run_all.bat / run_all.sh to create the tables in database '" + DB_NAME + "'.")
+  # PostgreSQL stopped while the program was running
   except (psycopg.OperationalError, psycopg.InterfaceError) as err:
     print("Lost connection to database:", str(err).strip().splitlines()[0])
     print("Start PostgreSQL again and rerun the program.")
     break
+  # any other database error: show it and go back to the menu
   except Exception as err:
     print("SQL Error:", err)
 
+# close the connection before leaving
 conn.close()
 print("Bye!")
