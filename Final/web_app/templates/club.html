@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ c.club_name }}</h1>
+<div class="cols">
+  <div>
+    <h2>Members and officers</h2>
+    <table>
+      <tr><th>Student</th><th>Joined</th><th>Role</th></tr>
+      {% for m in members %}
+      <tr><td><a href="{{ url_for('student', student_id=m.student_id) }}">{{ m.student_name }}</a></td>
+          <td>{{ m.join_date }}</td><td>{{ m.role }}</td></tr>
+      {% else %}
+      <tr><td colspan="3">No members yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div>
+    <h2>Events organized</h2>
+    <table>
+      <tr><th>Event</th><th>Date</th></tr>
+      {% for e in events %}
+      <tr><td><a href="{{ url_for('event', event_id=e.event_id) }}">{{ e.event_name }}</a></td><td>{{ e.event_date }}</td></tr>
+      {% else %}
+      <tr><td colspan="2">No events.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

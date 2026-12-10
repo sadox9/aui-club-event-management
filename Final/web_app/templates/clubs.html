@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Clubs</h1>
+<table>
+  <tr><th>Club</th><th>Members</th><th>Officers</th><th>Events organized</th></tr>
+  {% for c in rows %}
+  <tr><td><a href="{{ url_for('club', club_id=c.club_id) }}">{{ c.club_name }}</a></td>
+      <td>{{ c.members }}</td><td>{{ c.officers }}</td><td>{{ c.events }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

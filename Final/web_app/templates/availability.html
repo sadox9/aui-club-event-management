@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Venue and equipment availability</h1>
+<form class="search" method="get">
+  <label>Start<input name="start" type="datetime-local" value="{{ start }}" required></label>
+  <label>End<input name="end" type="datetime-local" value="{{ end }}" required></label>
+  <button>Check</button>
+</form>
+{% if venues is not none %}
+<div class="cols">
+  <div>
+    <h2>Venues</h2>
+    <table>
+      <tr><th>Venue</th><th>Capacity</th><th>Status</th></tr>
+      {% for v in venues %}
+      <tr><td>{{ v.venue_name }}</td><td>{{ v.capacity }}</td>
+          <td>{% if v.booked_for %}<span class="badge REJECTED">booked: {{ v.booked_for }}</span>{% else %}<span class="badge APPROVED">free</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div>
+    <h2>Equipment</h2>
+    <table>
+      <tr><th>Equipment</th><th>In stock</th><th>Available</th></tr>
+      {% for q in equipment %}
+      <tr><td>{{ q.equipment_name }}</td><td>{{ q.total_quantity }}</td><td>{{ q.available }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+<p class="muted">Only approved requests reserve a venue or equipment (BR-18, BR-19).</p>
+{% else %}
+<p class="muted">Choose a start and an end to see which venues are free and how much equipment is left.</p>
+{% endif %}
+{% endblock %}

@@ -7,7 +7,7 @@
 ####################################################################################
 
 # psycopg: talks to PostgreSQL (the driver used in class)
-# sys: exit codes and stdin      os: environment variables (login from run_all)
+# sys: exit codes and stdin      os: environment variables (PGUSER, PGPASSWORD, PGPORT)
 # re: regular expressions        socket: checks if a port is open
 import psycopg, sys, os, re, socket
 # getpass: reads the password without showing it
@@ -301,17 +301,17 @@ def port_is_open(port):
     return False
 
 
-# 1. log in. run_all.bat / run_all.sh pass their login in PGUSER and PGPASSWORD.
+# 1. log in. The standard PostgreSQL variables PGUSER and PGPASSWORD are used if they are set.
 print("Log in to PostgreSQL (database " + DB_NAME + " on " + DB_HOST + ")")
 try:
-  # the user name: from run_all if given, otherwise asked (Enter = postgres)
+  # the user name: from PGUSER if set, otherwise asked (Enter = postgres)
   user = os.environ.get("PGUSER", "").strip()
   if user == "":
     user = ask("PostgreSQL user (press Enter for " + DEFAULT_USER + "): ").strip() or DEFAULT_USER
-  # the password: from run_all if given, otherwise asked hidden with getpass
+  # the password: from PGPASSWORD if set, otherwise asked hidden with getpass
   password = os.environ.get("PGPASSWORD")
   if password is not None:
-    print("Using the login given by run_all.sh (user " + user + ").")
+    print("Using the login set in PGUSER / PGPASSWORD (user " + user + ").")
   elif sys.stdin.isatty():
     password = getpass("Password for " + user + " (hidden while you type): ")
   else:
@@ -325,7 +325,7 @@ except (KeyboardInterrupt, EOFError):
   sys.exit(4)
 
 # 2. find the port: the first PostgreSQL on ports 5432-5440 that accepts this login
-if os.environ.get("PGPORT", "").isdigit():          # run_all already found it: try it first
+if os.environ.get("PGPORT", "").isdigit():          # a port set in PGPORT is tried first
   known = int(os.environ["PGPORT"])
   PORTS = [known] + [p for p in PORTS if p != known]
 
@@ -357,7 +357,7 @@ if conn is None:
          "          then run the program again.")
   elif "database" in everything and "does not exist" in everything:
     stop(2, "the login works but the database '" + DB_NAME + "' does not exist.",
-         "run run_all.bat (Windows) or run_all.sh (macOS / Linux), which creates it.", details)
+         "create the database aui_db and run the SQL scripts (see the report, Section 6.1).", details)
   elif "password authentication failed" in everything or "role" in everything:
     stop(1, "wrong user name or password (user '" + user + "') on every PostgreSQL found.",
          "run the program again and type the right user name and password.\n"
@@ -392,7 +392,7 @@ while True:
   # the tables were never created
   except psycopg.errors.UndefinedTable as err:
     print("Table not found:", str(err).splitlines()[0])
-    print("Run run_all.bat / run_all.sh to create the tables in database '" + DB_NAME + "'.")
+    print("Run Aui_schema_pg.sql and Aui_sample_data_pg.sql in database '" + DB_NAME + "' first.")
   # PostgreSQL stopped while the program was running
   except (psycopg.OperationalError, psycopg.InterfaceError) as err:
     print("Lost connection to database:", str(err).strip().splitlines()[0])

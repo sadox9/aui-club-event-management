@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Admin log in - AUI Clubs & Events{% endblock %}
+{% block content %}
+<div class="login">
+  <h1>AUI Clubs & Events</h1>
+  <h2>Admin Panel</h2>
+  <p class="muted">For administrators and club officers. Log in with your PostgreSQL user. The port is found automatically (5432-5440).</p>
+  <form method="post">
+    <label>PostgreSQL user
+      <input name="user" value="{{ user }}" autofocus>
+    </label>
+    <label>Password
+      <input name="password" type="password">
+    </label>
+    <button>Log in</button>
+  </form>
+</div>
+{% endblock %}

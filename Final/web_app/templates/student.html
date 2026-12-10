@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ s.student_name }}</h1>
+<p class="muted">Student {{ s.student_id }} &middot; {{ s.email }}</p>
+<h2>Clubs and roles</h2>
+<table>
+  <tr><th>Club</th><th>Joined</th><th>Role</th></tr>
+  {% for c in clubs %}
+  <tr><td><a href="{{ url_for('club', club_id=c.club_id) }}">{{ c.club_name }}</a></td><td>{{ c.join_date }}</td><td>{{ c.role }}</td></tr>
+  {% else %}
+  <tr><td colspan="3">Not a member of any club.</td></tr>
+  {% endfor %}
+</table>
+<h2>Event registrations</h2>
+<table>
+  <tr><th>Event</th><th>Event date</th><th>Registered on</th><th>Attended</th></tr>
+  {% for r in regs %}
+  <tr><td><a href="{{ url_for('event', event_id=r.event_id) }}">{{ r.event_name }}</a></td>
+      <td>{{ r.event_date }}</td><td>{{ r.registration_date }}</td>
+      <td>{{ 'not recorded' if r.attended is none else ('yes' if r.attended else 'no') }}</td></tr>
+  {% else %}
+  <tr><td colspan="4">No registrations.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
