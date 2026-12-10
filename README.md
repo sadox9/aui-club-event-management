@@ -23,7 +23,7 @@ with a normalization study (1NF → 4NF), a Python front end built with psycopg 
 | `requirements.txt` | the Python packages (psycopg, Flask) |
 | `FINAL_REPORT.docx` | the final report |
 
-The diagrams (Chen and Crow's Foot ERDs) and screenshots are in `docs/`.
+The diagrams (Chen and Crow's Foot ERDs) and the screenshots are in `Final/docs/`.
 
 ## How to run it
 
@@ -51,3 +51,9 @@ and stops with an exit code: 1 = wrong user or password, 2 = the database `aui_d
 
 The web admin panel asks for the same login in the browser. Administrators approve or reject venue and
 equipment requests there: a double booking (BR-18) or more equipment than the stock (BR-19) is refused.
+
+## Other folders
+
+`archive/` keeps the earlier work: the midterm project description (`archive/midterm/`), the second
+submission on normalization (`archive/submission2_normalization/`), the first presentation video
+(`archive/presentation/`) and the source text of the final report (`archive/FINAL_REPORT.md`).

@@ -176,7 +176,7 @@ The reserves and requests_equipment relationships are each optional for a reques
 
 ### 3.4 Chen Notation ERD
 
-![Chen notation ERD of the club and event system](docs/chen_erd.png)
+![Chen notation ERD of the club and event system](../Final/docs/chen_erd.png)
 
 ## 4. Logical Design - Crow's Foot Implementable Database Model
 
@@ -296,7 +296,7 @@ Table-level CHECK on REQUEST: `venue_id IS NULL OR equipment_id IS NULL` (never 
 
 ### 4.3 Crow's Foot ERD
 
-![Crow's Foot ERD of the club and event system](docs/crows_foot_erd.png)
+![Crow's Foot ERD of the club and event system](../Final/docs/crows_foot_erd.png)
 
 ### 4.4 Integrity Constraints and Deletion Policies
 
@@ -615,9 +615,9 @@ If the connection fails, the program stops with a clear message, a suggested fix
 
 Names are matched at the start of a word, case-insensitively, with PostgreSQL's regular expression operator `~*` and the word-start marker `\m`. Typing "aya" finds Aya but not Rayan. Options 8 and 9 use the overlap condition of Section 6.4: on 5 December 2026 from 15:00 to 16:00, the Main Auditorium is not listed as free because it is booked for the Inter-University Debate.
 
-![The Python front end: members and officers of the Debate Club (option 3)](docs/search_club_members.png)
+![The Python front end: members and officers of the Debate Club (option 3)](../Final/docs/search_club_members.png)
 
-![The Python front end: equipment free during the Spring Concert (option 9)](docs/search_free_equipment.png)
+![The Python front end: equipment free during the Spring Concert (option 9)](../Final/docs/search_free_equipment.png)
 
 ### 7.4 Input Handling and Errors
 
@@ -632,7 +632,7 @@ Names are matched at the start of a word, case-insensitively, with PostgreSQL's 
 
 The 41 queries of Section 6.3 are run with psql, PostgreSQL's command-line program, for example `psql -d aui_db -f Aui_queries_pg.sql`. The screenshot shows query Q2 and its result.
 
-![Query Q2 run in psql](docs/query_screenshot_Q02.png)
+![Query Q2 run in psql](../Final/docs/query_screenshot_Q02.png)
 
 ### 7.6 Web Admin Panel
 
@@ -652,27 +652,27 @@ The web admin panel (`web_app/app.py`) is a Flask application, Flask being a sma
 
 The login page asks for a PostgreSQL user and password and finds the port the same way as the Python program. The login is kept on the server: the browser's session cookie only holds a random token, and logging out deletes it. If the login fails, the page says whether the password is wrong, the database is missing, or no PostgreSQL server is running.
 
-![Login page](docs/web_login.png)
+![Login page](../Final/docs/web_login.png)
 
 #### 7.6.2 Dashboard and Searches
 
 The dashboard summarizes the database: 30 students, 9 clubs, 15 events, 63 registrations and the number of pending requests, with the upcoming events and the members of each club.
 
-![Dashboard](docs/web_dashboard.png)
+![Dashboard](../Final/docs/web_dashboard.png)
 
 Searches match the start of a word, like the Python program: "aya" finds Aya Benjelloun but not Rayan.
 
-![Student search for "aya"](docs/web_students.png)
+![Student search for "aya"](../Final/docs/web_students.png)
 
 Each club page lists the members with their roles and the events the club organizes.
 
-![Club page: Debate Club](docs/web_club.png)
+![Club page: Debate Club](../Final/docs/web_club.png)
 
 #### 7.6.3 Registering Students and Reviewing Requests
 
 An event page shows the organizing clubs, the registered students with their attendance, and the event's requests. A student is registered by choosing them in a list; if the same student is submitted twice, the primary key of REGISTRATION rejects the second insert and the page explains why (BR-09, BR-10).
 
-![Event page with the registration form](docs/web_event.png)
+![Event page with the registration form](../Final/docs/web_event.png)
 
 On the requests page, an administrator approves or rejects each pending request. Approving runs in one transaction:
 1. **Lock the request** with `SELECT ... FROM request WHERE request_id = %s FOR UPDATE`, and check that it is still pending (BR-15).
@@ -682,13 +682,13 @@ On the requests page, an administrator approves or rejects each pending request.
 
 Approving a second booking of the Main Auditorium during the Inter-University Debate is refused with "the venue is already booked for Inter-University Debate at that time (BR-18)".
 
-![Requests page refusing an overlapping booking (BR-18)](docs/web_requests_br18.png)
+![Requests page refusing an overlapping booking (BR-18)](../Final/docs/web_requests_br18.png)
 
 #### 7.6.4 Availability
 
 The availability page takes a start and an end and shows every venue as free or booked (with the event that holds it) and every equipment type with the units still available. Only approved requests count, following BR-18 and BR-19.
 
-![Availability on 5 December 2026, 15:00 to 16:00](docs/web_availability.png)
+![Availability on 5 December 2026, 15:00 to 16:00](../Final/docs/web_availability.png)
 
 #### 7.6.5 Security
 
